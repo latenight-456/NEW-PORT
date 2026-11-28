@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "./assets";
 import { LightSwitch } from "./components/LightsOut";
+import { openWork } from "./components/WorkOverlay";
 
 interface NavbarProps {
   theme?: "light" | "dark";
@@ -298,6 +299,10 @@ export default function Navbar({ theme = "light", onToggleTheme, isContactPage =
           <a
             href="#work"
             className={`nav-link ${activeSection === "work" ? "active" : ""}`}
+            onClick={(e) => {
+              e.preventDefault();
+              openWork(e);
+            }}
           >
             My Work
           </a>

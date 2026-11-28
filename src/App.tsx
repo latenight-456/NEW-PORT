@@ -9,6 +9,7 @@ import ContactPage from "./components/ContactPage";
 import NightFooter from "./components/NightFooter";
 import LogoLoader from "./components/LogoLoader";
 import ContactOverlay from "./components/ContactOverlay";
+import WorkOverlay from "./components/WorkOverlay";
 import LightsOut from "./components/LightsOut";
 import { BLACKBURN_WOFF2 } from "./fonts";
 
@@ -155,6 +156,7 @@ export default function App() {
     <>
       <LogoLoader />
       <ContactOverlay />
+      <WorkOverlay />
       <LightsOut />
       <Navbar theme={theme} onToggleTheme={toggleTheme} isContactPage={isContact} isAboutPage={isAbout} />
       {isContact ? (
