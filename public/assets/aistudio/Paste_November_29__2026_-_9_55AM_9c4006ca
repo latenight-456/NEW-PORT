@@ -1,0 +1,710 @@
+# Prompt for AI Studio: the endless work grid at the end of every build
+
+Paste everything below into AI Studio.
+
+---
+
+Every "Watch it get built" (from the Services panels and from the Work layer) should end in an endless, drag-any-direction bento grid of my work, where each tile opens its case study.
+
+## 1. Create the component
+Create **components/WorkGrid.tsx** with EXACTLY the code below. Paste it as-is. Do not rewrite it, do not convert it to Tailwind, do not swap it for a library. It injects its own styles. If the file exists, replace the whole file; do not merge.
+
+It imports things that already exist: `BuildKey`, `MARK_D`, `MARK_VB` from `./ProcessBuild`, and `openContactOverlay` from `./ContactOverlay`. If your files live in different folders, fix only those import paths.
+
+```tsx
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BuildKey, MARK_D, MARK_VB } from "./ProcessBuild";
+import { openContactOverlay } from "./ContactOverlay";
+
+/* Late Night Studio: "The rest of the work", the endless bento grid that ends every "Watch it get built".
+   After a build finishes you scroll into a dark wall of your flyers, websites, systems and brand identities.
+   Once it fills the screen it takes over: drag, scroll or swipe in ANY direction and it never runs out (it repeats).
+   Hover a tile: it lifts, the picture follows your cursor and its name slides up. Click it: it opens into its case study.
+   "Back to the build" (or scrolling the hint) returns you. Esc closes an open case study.
+   Self-contained: styles injected below, no packages. Edit only the CONFIG block. */
+
+/* ===================== CONFIG: edit these ===================== */
+const EYEBROW = "That's one build.";
+const TITLE = "Here's the rest.";
+const HINT = "Drag, scroll or swipe any way";
+const BACK = "Back to the build";
+const LABELS = { client: "Client", role: "My part", year: "Year", type: "Type", brief: "The brief", did: "What I did", result: "The result", visit: "Visit the live site", next: "Next project", talk: "Let's talk", close: "Close", cue: "Case study" };
+
+// One entry per project. img: a picture in public/images. art: "logo" draws your mark instead of a picture.
+// Anything left "" (or an empty list) is simply not shown. Don't invent results: leave result "" until you have a real one.
+type Case = {
+  title: string;
+  kind: "Website" | "System" | "Flyer" | "Brand identity" | "Video";
+  build: BuildKey; // which build it belongs to (puts it first after that build)
+  year: string;
+  client: string;
+  role: string;
+  img?: string;
+  art?: "logo";
+  brief: string;
+  did: string[];
+  result: string;
+  url: string;
+  gallery: string[]; // extra pictures for the case study (public/images/...)
+};
+const CASES: Case[] = [
+  {
+    title: "Benansah Financial Solutions",
+    kind: "Website",
+    build: "web",
+    year: "", // TODO
+    client: "Benansah Financial Solutions",
+    role: "Design and build", // TODO: check
+    img: "/images/website-benansah.jpg",
+    brief: "Loans for Ghanaian businesses: a site that explains the offer fast and gets people to apply or call.", // TODO: your words
+    did: ["Homepage and loan pages", "Apply-for-loan flow", "Click-to-call and Mobile Money messaging"], // TODO: check
+    result: "",
+    url: "", // TODO: the live address
+    gallery: [],
+  },
+  {
+    title: "MerchSales",
+    kind: "System",
+    build: "system",
+    year: "",
+    client: "", // TODO
+    role: "Design and build",
+    img: "/images/system-merchsales.jpg",
+    brief: "A team and sales dashboard for a merchandising business: modern trade, mall and market promoters in one place.", // TODO: your words
+    did: ["Team management screens", "Promoter and member counts per team", "Sync and export"], // TODO: check
+    result: "",
+    url: "",
+    gallery: [],
+  },
+  {
+    title: "Tropic like it's hot",
+    kind: "Flyer",
+    build: "flyer",
+    year: "2024",
+    client: "", // TODO
+    role: "Design",
+    img: "/images/tropic-like-its-hot.jpg",
+    brief: "A summer party flyer that had to shout from a phone screen and still print clean.",
+    did: ["Layout and type", "Photo treatment", "Print and social exports"],
+    result: "",
+    url: "",
+    gallery: [],
+  },
+  {
+    title: "Late night studio",
+    kind: "Brand identity",
+    build: "logo",
+    year: "2025",
+    client: "My own studio",
+    role: "Everything",
+    art: "logo",
+    brief: "A mark for a studio that works after dark: one line, drawn the way I sketch.",
+    did: ["Logo mark", "Colours: ink, paper, signal red", "This website"],
+    result: "",
+    url: "",
+    gallery: [],
+  },
+];
+/* =============================================================== */
+
+// The bento pattern: 6 columns x 4 rows that tile forever. [case index, col, row, colSpan, rowSpan, crop x%, crop y%, zoom, logo colourway]
+// Every other copy swaps pictures around so the repeat is harder to spot.
+type Slot = [number, number, number, number, number, number, number, number, number];
+const PATTERN: Slot[][] = [
+  [
+    [0, 0, 0, 3, 2, 50, 30, 1, 0],
+    [2, 3, 0, 2, 3, 50, 50, 1, 0],
+    [3, 5, 0, 1, 1, 0, 0, 1, 0],
+    [3, 5, 1, 1, 1, 0, 0, 1, 1],
+    [1, 0, 2, 3, 2, 50, 40, 1, 0],
+    [1, 3, 3, 2, 1, 60, 30, 2.2, 0],
+    [3, 5, 2, 1, 2, 0, 0, 1, 2],
+  ],
+  [
+    [1, 0, 0, 3, 2, 50, 40, 1, 0],
+    [2, 3, 0, 2, 3, 50, 20, 1.6, 0],
+    [3, 5, 0, 1, 1, 0, 0, 1, 1],
+    [3, 5, 1, 1, 1, 0, 0, 1, 2],
+    [0, 0, 2, 3, 2, 50, 30, 1, 0],
+    [0, 3, 3, 2, 1, 15, 30, 2.2, 0],
+    [3, 5, 2, 1, 2, 0, 0, 1, 0],
+  ],
+];
+const COLS = 6, ROWS = 4;
+const LOGO_COLS: [string, string][] = [["#28272a", "#ed1d04"], ["#ed1d04", "#f3efe9"], ["#f3efe9", "#28272a"]];
+
+function Pic({ c, crop = [50, 50, 1], way = 0, eager = false }: { c: Case; crop?: [number, number, number]; way?: number; eager?: boolean }) {
+  if (c.art === "logo") {
+    const [bg, fg] = LOGO_COLS[way % 3];
+    return (
+      <span className="lns-wg__art" style={{ background: bg }}>
+        <svg viewBox={MARK_VB} aria-hidden="true">
+          <path d={MARK_D} fill={fg} />
+        </svg>
+      </span>
+    );
+  }
+  const [x, y, z] = crop;
+  return (
+    <img
+      src={c.img}
+      alt=""
+      draggable={false}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      style={{ objectPosition: `${x}% ${y}%`, ["--z" as string]: z, transformOrigin: `${x}% ${y}%` } as React.CSSProperties}
+    />
+  );
+}
+
+// the nearest ancestor that scrolls (the full-screen build layer), or the page
+const scroller = (el: HTMLElement | null): HTMLElement | null => {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+};
+
+export default function WorkGrid({ from, onCta }: { from?: BuildKey; onCta?: () => void } = {}) {
+  const sec = useRef<HTMLElement>(null);
+  const plane = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  const copies = useRef<(HTMLDivElement | null)[]>([]);
+  const [dims, setDims] = useState({ u: 170, g: 14, nx: 3, ny: 3 });
+  const [base, setBase] = useState({ cx: 0, cy: 0 }); // which copy is top-left (for the alternating pattern)
+  const [open, setOpen] = useState<{ i: number; from: DOMRect | null } | null>(null);
+  const [active, setActive] = useState(false);
+  const pan = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
+
+  // size of a grid unit, and how many pattern copies cover the screen
+  useLayoutEffect(() => {
+    const fit = () => {
+      const W = innerWidth, H = innerHeight;
+      const u = W < 720 ? 104 : Math.round(Math.max(140, Math.min(200, W / 8.2)));
+      const g = W < 720 ? 10 : 14;
+      const PW = COLS * (u + g), PH = ROWS * (u + g);
+      setDims({ u, g, nx: Math.ceil(W / PW) + 1, ny: Math.ceil(H / PH) + 1 });
+    };
+    fit();
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  }, []);
+
+  // start with the project from the build you just watched in the middle of the screen
+  useEffect(() => {
+    const ci = Math.max(0, CASES.findIndex((c) => c.build === from));
+    const s = PATTERN[0].find((t) => t[0] === ci) || PATTERN[0][0];
+    const { u, g } = dims;
+    pan.current.x = -(s[1] * (u + g) + (s[3] * (u + g)) / 2) + innerWidth / 2 + 3 * COLS * (u + g);
+    pan.current.y = -(s[2] * (u + g) + (s[4] * (u + g)) / 2) + innerHeight / 2 + 3 * ROWS * (u + g);
+  }, [from, dims.u]);
+
+  // the loop: inertia, wrapping the copies, the cursor pill
+  useEffect(() => {
+    const el = sec.current!;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const { u, g, nx, ny } = dims;
+    const PW = COLS * (u + g), PH = ROWS * (u + g);
+    let raf = 0, last = performance.now(), isActive = false;
+    let drag: { x: number; y: number; t: number; moved: boolean; id: number } | null = null;
+    let cur = { x: 0, y: 0, on: false, tile: false };
+    let lastBase = { cx: NaN, cy: NaN };
+    const sc = () => scroller(el);
+
+    const check = () => {
+      const r = el.getBoundingClientRect();
+      const s = sc();
+      const top = s ? s.getBoundingClientRect().top : 0;
+      const h = s ? s.clientHeight : innerHeight;
+      const on = Math.abs(r.top - top) < 4 && r.height >= h - 4;
+      if (on !== isActive) {
+        isActive = on;
+        setActive(on);
+      }
+    };
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(50, now - last) / 1000;
+      last = now;
+      check();
+      const p = pan.current;
+      if (!drag?.moved) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        const f = Math.exp(-dt * 3.2);
+        p.vx *= f;
+        p.vy *= f;
+        if (!reduce && !isActive && Math.hypot(p.vx, p.vy) < 12) p.x -= 14 * dt; // a slow drift while it's still arriving
+      }
+      // which copy sits top-left, and where
+      const cx = Math.floor(-p.x / PW), cy = Math.floor(-p.y / PH);
+      if (cx !== lastBase.cx || cy !== lastBase.cy) {
+        lastBase = { cx, cy };
+        setBase({ cx, cy });
+      }
+      const ox = p.x + cx * PW, oy = p.y + cy * PH;
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          const c = copies.current[j * nx + i];
+          if (c) c.style.transform = `translate3d(${(ox + i * PW).toFixed(1)}px,${(oy + j * PH).toFixed(1)}px,0)`;
+        }
+      if (pill.current) {
+        pill.current.style.transform = `translate3d(${cur.x}px,${cur.y}px,0) translate(-50%,-50%) scale(${cur.on ? 1 : 0})`;
+        pill.current.textContent = drag?.moved ? "" : cur.tile ? "Open" : "Drag";
+        pill.current.classList.toggle("is-tile", cur.tile && !drag?.moved);
+      }
+    };
+    raf = requestAnimationFrame(frame);
+
+    const onDown = (e: PointerEvent) => {
+      if (e.button > 0 || (e.target as HTMLElement).closest(".lns-wg__ui")) return;
+      if (e.pointerType !== "mouse" && !isActive) return; // let a finger scroll the page until the grid has arrived
+      drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, id: e.pointerId };
+      pan.current.vx = pan.current.vy = 0;
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      cur.x = e.clientX - r.left;
+      cur.y = e.clientY - r.top;
+      cur.on = e.pointerType === "mouse" && !(e.target as HTMLElement).closest?.(".lns-wg__ui");
+      cur.tile = !!(e.target as HTMLElement).closest?.(".lns-wg__tile");
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      if (!drag.moved) el.classList.add("is-dragging");
+      drag.moved = true;
+      const now = performance.now(), dts = Math.max(8, now - drag.t) / 1000;
+      pan.current.x += dx;
+      pan.current.y += dy;
+      pan.current.vx = pan.current.vx * 0.4 + (dx / dts) * 0.6;
+      pan.current.vy = pan.current.vy * 0.4 + (dy / dts) * 0.6;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+      drag.t = now;
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.moved) {
+        const stop = (ev: Event) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+        };
+        addEventListener("click", stop, { capture: true, once: true });
+        setTimeout(() => removeEventListener("click", stop, { capture: true }), 0);
+        if (performance.now() - drag.t > 90) pan.current.vx = pan.current.vy = 0;
+      }
+      el.classList.remove("is-dragging");
+      drag = null;
+    };
+    const onLeave = () => (cur.on = false);
+    // the wheel pans the grid once it fills the screen; before that it scrolls the page as usual
+    const onWheel = (e: WheelEvent) => {
+      if (!isActive) return;
+      e.preventDefault();
+      const k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
+      let dx = e.deltaX * k, dy = e.deltaY * k;
+      if (e.shiftKey && !dx) [dx, dy] = [dy, 0];
+      pan.current.x -= dx;
+      pan.current.y -= dy;
+    };
+    el.addEventListener("pointerdown", onDown);
+    addEventListener("pointermove", onMove, { passive: true });
+    addEventListener("pointerup", onUp);
+    addEventListener("pointercancel", onUp);
+    el.addEventListener("pointerleave", onLeave);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointerdown", onDown);
+      removeEventListener("pointermove", onMove);
+      removeEventListener("pointerup", onUp);
+      removeEventListener("pointercancel", onUp);
+      el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [dims]);
+
+  // arrow keys pan too
+  useEffect(() => {
+    if (!active) return;
+    const key = (e: KeyboardEvent) => {
+      if (open) return;
+      const m: Record<string, [number, number]> = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+      const d = m[e.key];
+      if (!d) return;
+      e.preventDefault();
+      pan.current.vx += d[0] * 900;
+      pan.current.vy += d[1] * 900;
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [active, open]);
+
+  const back = () => {
+    const s = scroller(sec.current);
+    const by = -(s ? s.clientHeight : innerHeight) * 0.85;
+    s ? s.scrollBy({ top: by, behavior: "smooth" }) : scrollBy({ top: by, behavior: "smooth" });
+  };
+
+  // hover: the picture leans toward the cursor
+  const tilt = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    e.currentTarget.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  };
+
+  const { u, g, nx, ny } = dims;
+  const PW = COLS * (u + g), PH = ROWS * (u + g);
+  return (
+    <section ref={sec} className={"lns-wg" + (active ? " is-active" : "")} aria-label={TITLE}>
+      <style>{CSS}</style>
+      <div ref={plane} className="lns-wg__plane">
+        {Array.from({ length: nx * ny }, (_, k) => {
+          const i = k % nx, j = Math.floor(k / nx);
+          const variant = (((base.cx + i + base.cy + j) % 2) + 2) % 2;
+          return (
+            <div key={k} ref={(el) => (copies.current[k] = el)} className="lns-wg__copy" style={{ width: PW, height: PH }}>
+              {PATTERN[variant].map(([ci, c, r, cs, rs, x, y, z, way], n) => {
+                const cs_ = CASES[ci];
+                if (!cs_) return null;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    className={"lns-wg__tile" + (cs * (u + g) - g < 150 ? " is-small" : "")}
+                    style={{ left: c * (u + g), top: r * (u + g), width: cs * (u + g) - g, height: rs * (u + g) - g }}
+                    onPointerMove={tilt}
+                    onClick={(e) => setOpen({ i: ci, from: e.currentTarget.getBoundingClientRect() })}
+                    aria-label={`${cs_.title}, ${cs_.kind}. Open the case study`}
+                    tabIndex={active ? 0 : -1}
+                  >
+                    <span className="lns-wg__pic">
+                      <Pic c={cs_} crop={[x, y, z]} way={way} />
+                    </span>
+                    <span className="lns-wg__cap">
+                      <b>{cs_.title}</b>
+                      <em>{[cs_.kind, cs_.year].filter(Boolean).join(" · ")}</em>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="lns-wg__ui lns-wg__head">
+        <p>{EYEBROW}</p>
+        <h2>{TITLE}</h2>
+      </div>
+      <div className="lns-wg__ui lns-wg__foot">
+        <button type="button" className="lns-wg__back" onClick={back}>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" />
+          </svg>
+          {BACK}
+        </button>
+        <span className="lns-wg__hint">
+          <i aria-hidden="true" />
+          {HINT}
+        </span>
+      </div>
+      <span ref={pill} className="lns-wg__pill" aria-hidden="true" />
+
+      {open && <CaseStudy key={open.i} i={open.i} from={open.from} onClose={() => setOpen(null)} onNext={() => setOpen({ i: (open.i + 1) % CASES.length, from: null })} onCta={onCta} />}
+    </section>
+  );
+}
+
+function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from: DOMRect | null; onClose: () => void; onNext: () => void; onCta?: () => void }) {
+  const c = CASES[i];
+  const sheet = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLDivElement>(null);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  const [going, setGoing] = useState(false);
+  const reduce = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // grow out of the tile you clicked
+  useLayoutEffect(() => {
+    const h = hero.current;
+    closeBtn.current?.focus({ preventScroll: true });
+    if (!h || !from || reduce) return;
+    const z = h.getBoundingClientRect();
+    h.animate(
+      [
+        { transform: `translate(${from.left - z.left}px,${from.top - z.top}px) scale(${from.width / z.width},${from.height / z.height})`, borderRadius: "12px" },
+        { transform: "none", borderRadius: "20px" },
+      ],
+      { duration: 650, easing: "cubic-bezier(.65,0,.35,1)" }
+    );
+  }, []);
+
+  const close = () => {
+    if (going) return;
+    setGoing(true);
+    setTimeout(onClose, reduce ? 0 : 380);
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation(); // close only the case study, not the layer under it
+      e.preventDefault();
+      close();
+    };
+    addEventListener("keydown", key, true);
+    return () => removeEventListener("keydown", key, true);
+  });
+
+  const meta: [string, string][] = [
+    [LABELS.client, c.client],
+    [LABELS.role, c.role],
+    [LABELS.year, c.year],
+    [LABELS.type, c.kind],
+  ];
+  const aspect = c.art ? 2.2 : c.kind === "Flyer" ? 1.1 : 1.7;
+  return (
+    <div ref={sheet} className={"lns-wg__case lns-wg__ui" + (going ? " is-going" : "")} role="dialog" aria-modal="true" aria-label={c.title} onWheel={(e) => e.stopPropagation()}>
+      <button ref={closeBtn} type="button" className="lns-wg__x" onClick={close} aria-label={LABELS.close}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <div className="lns-wg__in">
+        <p className="lns-wg__cue">
+          {LABELS.cue} · {String(i + 1).padStart(2, "0")} / {String(CASES.length).padStart(2, "0")}
+        </p>
+        <div ref={hero} className="lns-wg__hero" style={{ aspectRatio: String(aspect) }}>
+          <Pic c={c} crop={c.kind === "Flyer" ? [50, 35, 1] : [50, 20, 1]} way={0} eager />
+        </div>
+        <div className="lns-wg__body">
+          <div>
+            <h3>{c.title}</h3>
+            {c.brief && (
+              <section>
+                <h4>{LABELS.brief}</h4>
+                <p>{c.brief}</p>
+              </section>
+            )}
+            {c.did.length > 0 && (
+              <section>
+                <h4>{LABELS.did}</h4>
+                <ul>
+                  {c.did.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {c.result && (
+              <section>
+                <h4>{LABELS.result}</h4>
+                <p>{c.result}</p>
+              </section>
+            )}
+          </div>
+          <dl>
+            {meta
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            {c.url && (
+              <a href={c.url} target="_blank" rel="noreferrer">
+                {LABELS.visit} ↗
+              </a>
+            )}
+          </dl>
+        </div>
+        {c.gallery.length > 0 && (
+          <div className="lns-wg__gal">
+            {c.gallery.map((src) => (
+              <img key={src} src={src} alt="" loading="lazy" />
+            ))}
+          </div>
+        )}
+        <div className="lns-wg__end">
+          <button type="button" className="lns-wg__next" onClick={onNext}>
+            {LABELS.next}: <b>{CASES[(i + 1) % CASES.length].title}</b> →
+          </button>
+          <button
+            type="button"
+            className="lns-wg__talk"
+            onClick={() => {
+              onCta?.();
+              openContactOverlay();
+            }}
+          >
+            {LABELS.talk}
+            <span>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4.5 11.5l7-7M5.5 4.5h6v6" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const CSS = `
+.lns-wg{--wg-bg:#141316;--wg-ink:#f3efe9;--wg-muted:rgba(243,239,233,.6);--wg-red:#ed1d04;--wg-paper:#cdc9c3;--wg-e:cubic-bezier(.65,0,.35,1);
+  position:relative;height:100vh;height:100dvh;overflow:hidden;background:var(--wg-bg);color:var(--wg-ink);cursor:grab;
+  font-family:var(--lns-body, system-ui, sans-serif);user-select:none;-webkit-user-select:none}
+.lns-wg *{box-sizing:border-box}
+.lns-wg.is-active{touch-action:none}
+.lns-wg.is-dragging,.lns-wg.is-dragging *{cursor:grabbing!important}
+.lns-wg__plane{position:absolute;inset:0}
+.lns-wg__copy{position:absolute;left:0;top:0;will-change:transform}
+.lns-wg__tile{position:absolute;margin:0;padding:0;border:0;border-radius:12px;background:#1d1c1f;overflow:hidden;cursor:inherit;color:inherit;font:inherit;text-align:left;
+  transition:transform .45s var(--wg-e),box-shadow .45s var(--wg-e),opacity .45s;--mx:0;--my:0}
+.lns-wg__pic{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.lns-wg__pic img{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;display:block;transform:scale(var(--z,1));
+  transition:transform .6s var(--wg-e),filter .45s}
+.lns-wg__art{position:absolute;inset:0;display:grid;place-items:center}
+.lns-wg__art svg{width:min(52%,120px);height:auto;transition:transform .6s var(--wg-e)}
+.lns-wg__cap{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:9px;
+  background:rgba(20,19,22,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transform:translateY(calc(100% + 12px));transition:transform .45s var(--wg-e)}
+.lns-wg__cap b{font-family:var(--lns-display, system-ui, sans-serif);font-weight:800;font-size:15px;line-height:1.1}
+.lns-wg__cap em{font:500 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-style:normal;letter-spacing:.1em;text-transform:uppercase;color:var(--wg-red)}
+@media (hover:hover){
+  .lns-wg__plane:has(.lns-wg__tile:hover) .lns-wg__tile:not(:hover){opacity:.55}
+  .lns-wg__tile:hover{transform:translateY(-4px) scale(1.015);box-shadow:0 0 0 2px var(--wg-red),0 24px 50px rgba(0,0,0,.5);z-index:2}
+  .lns-wg__tile:hover .lns-wg__pic img{transform:scale(calc(var(--z,1) * 1.07)) translate(calc(var(--mx) * -3%),calc(var(--my) * -3%))}
+  .lns-wg__tile:hover .lns-wg__art svg{transform:rotate(-8deg) scale(1.1)}
+  .lns-wg__tile:hover .lns-wg__cap{transform:none}
+  .lns-wg.is-dragging .lns-wg__tile{opacity:1!important;transform:none!important;box-shadow:none!important}
+  .lns-wg.is-dragging .lns-wg__cap{transform:translateY(calc(100% + 12px))!important}
+}
+@media (hover:none){.lns-wg__cap{transform:none;left:6px;right:6px;bottom:6px;padding:6px 8px}.lns-wg__cap b{font-size:12px}.lns-wg__tile.is-small .lns-wg__cap{display:none}}
+.lns-wg__tile:focus-visible{outline:2px solid var(--wg-red);outline-offset:3px}
+.lns-wg__head{position:absolute;left:clamp(16px,4vw,56px);top:clamp(20px,5vh,48px);z-index:3;pointer-events:none;
+  padding:14px 18px 16px;border-radius:16px;background:rgba(20,19,22,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(243,239,233,.12)}
+.lns-wg__head p{margin:0 0 6px;font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--wg-red)}
+.lns-wg__head h2{margin:0;font-family:var(--lns-display, system-ui, sans-serif);font-weight:800;font-size:clamp(28px,4.6vw,64px);line-height:.9;color:var(--wg-ink)}
+.lns-wg__foot{position:absolute;left:0;right:0;bottom:clamp(16px,4vh,32px);z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:0 clamp(16px,4vw,56px);pointer-events:none}
+.lns-wg__back,.lns-wg__hint{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;
+  background:rgba(20,19,22,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(243,239,233,.16);color:var(--wg-ink);
+  font:500 13px/1 var(--lns-body, system-ui, sans-serif)}
+.lns-wg__back{cursor:pointer;margin:0}
+.lns-wg__back svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lns-wg__back:hover{background:var(--wg-red);border-color:var(--wg-red)}
+.lns-wg__back:focus-visible{outline:2px solid var(--wg-red);outline-offset:3px}
+.lns-wg__hint{pointer-events:none;color:var(--wg-muted);font-size:12px}
+.lns-wg__hint i{width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;position:relative;animation:lnsWgHint 2.4s var(--wg-e) infinite}
+.lns-wg__hint i::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--wg-red)}
+@keyframes lnsWgHint{0%,100%{transform:translate(0,0)}25%{transform:translate(5px,-3px)}50%{transform:translate(-4px,4px)}75%{transform:translate(3px,4px)}}
+.lns-wg__pill{position:absolute;left:0;top:0;z-index:4;pointer-events:none;display:grid;place-items:center;min-width:58px;height:58px;padding:0 12px;border-radius:999px;
+  background:var(--wg-ink);color:#141316;font:600 12px/1 var(--lns-body, system-ui, sans-serif);transition:transform .25s var(--wg-e),background .25s,color .25s;transform:scale(0)}
+.lns-wg__pill.is-tile{background:var(--wg-red);color:#fff}
+.lns-wg__pill:empty{min-width:14px;height:14px;padding:0}
+@media (hover:none){.lns-wg__pill{display:none}}
+@media (hover:hover){.lns-wg{cursor:none}.lns-wg__tile{cursor:none}.lns-wg__ui,.lns-wg__ui *{cursor:auto}.lns-wg__back,.lns-wg__case button,.lns-wg__case a{cursor:pointer}}
+
+/* the case study */
+.lns-wg__case{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;background:var(--wg-paper);color:#28272a;user-select:text;-webkit-user-select:text;
+  touch-action:auto;animation:lnsWgCase .5s var(--wg-e)}
+.lns-wg__case.is-going{animation:lnsWgOut .38s var(--wg-e) forwards}
+@keyframes lnsWgCase{from{background:rgba(205,201,195,0)}}
+@keyframes lnsWgOut{to{opacity:0;transform:translateY(24px)}}
+.lns-wg__in{width:min(1100px,100%);margin:0 auto;padding:clamp(72px,10vh,104px) clamp(16px,4vw,48px) 56px}
+.lns-wg__in > *:not(.lns-wg__hero){animation:lnsWgUp .6s var(--wg-e) .25s both}
+@keyframes lnsWgUp{from{opacity:0;transform:translateY(18px)}}
+.lns-wg__cue{margin:0 0 14px;font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--wg-red)}
+.lns-wg__hero{position:relative;width:100%;max-height:68vh;border-radius:20px;overflow:hidden;background:#1d1c1f;transform-origin:0 0;box-shadow:0 30px 70px rgba(40,39,42,.25)}
+.lns-wg__hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lns-wg__hero .lns-wg__art svg{width:min(26%,200px)}
+.lns-wg__body{display:grid;grid-template-columns:1fr 260px;gap:clamp(24px,5vw,72px);margin-top:clamp(28px,5vh,48px)}
+.lns-wg__body h3{margin:0 0 24px;font-family:var(--lns-display, system-ui, sans-serif);font-weight:800;font-size:clamp(36px,5.5vw,72px);line-height:.92}
+.lns-wg__body h4{margin:0 0 8px;font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:rgba(40,39,42,.55)}
+.lns-wg__body section{margin-bottom:24px}
+.lns-wg__body p{margin:0;font-size:clamp(17px,1.6vw,21px);line-height:1.45;max-width:46ch}
+.lns-wg__body ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.lns-wg__body li{padding:8px 14px;border:1px solid rgba(40,39,42,.2);border-radius:999px;font-size:14px}
+.lns-wg__body dl{margin:0;align-self:start;display:grid;gap:14px;padding-top:10px;border-top:1px solid rgba(40,39,42,.2)}
+.lns-wg__body dl div{display:flex;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(40,39,42,.12)}
+.lns-wg__body dt{font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(40,39,42,.55)}
+.lns-wg__body dd{margin:0;text-align:right;font-weight:600;font-size:14px}
+.lns-wg__body dl a{color:#28272a;font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--wg-red);justify-self:start}
+.lns-wg__gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:24px}
+.lns-wg__gal img{width:100%;border-radius:14px;display:block}
+.lns-wg__end{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:40px;padding-top:24px;border-top:1px solid rgba(40,39,42,.2)}
+.lns-wg__next{margin:0;padding:0;border:0;background:none;color:#28272a;font:500 16px/1.3 var(--lns-body, system-ui, sans-serif);text-align:left}
+.lns-wg__next b{font-weight:700}
+.lns-wg__next:hover b{color:var(--wg-red)}
+.lns-wg__talk{display:inline-flex;align-items:center;gap:14px;margin:0;padding:6px 6px 6px 20px;border:0;border-radius:999px;background:#28272a;color:var(--wg-paper);font:600 15px/1 var(--lns-body, system-ui, sans-serif)}
+.lns-wg__talk span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--wg-red);color:#fff;transition:transform .35s var(--wg-e)}
+.lns-wg__talk svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lns-wg__talk:hover span{transform:rotate(45deg)}
+.lns-wg__x{position:fixed;right:clamp(16px,4vw,56px);top:clamp(20px,4vh,40px);z-index:2;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;
+  border:1px solid rgba(40,39,42,.25);border-radius:50%;background:rgba(205,201,195,.85);color:#28272a}
+.lns-wg__x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.lns-wg__x:hover{background:var(--wg-red);border-color:var(--wg-red);color:#fff}
+.lns-wg__case button:focus-visible,.lns-wg__case a:focus-visible{outline:2px solid var(--wg-red);outline-offset:3px}
+@media (max-width:720px){
+  .lns-wg__body{grid-template-columns:1fr}
+  .lns-wg__body dl{order:-1}
+  .lns-wg__foot{flex-direction:column;align-items:flex-start}
+  .lns-wg__hint{font-size:11px;padding:8px 12px}
+}
+@media (prefers-reduced-motion:reduce){.lns-wg *{animation:none!important;transition:none!important}}
+`;
+```
+
+## 2. Put it after the build in the Services full-screen layer
+In `components/ServicesPanels.tsx`, add the import at the top:
+
+```tsx
+import WorkGrid from "./WorkGrid";
+```
+
+and directly after the line `<ProcessBuild build={open.key} tabs onCta={close} />` (inside the full-screen layer), add:
+
+```tsx
+<WorkGrid from={open.key} onCta={close} />
+```
+
+Change nothing else in that file.
+
+## 3. Put it after the build in the Work layer
+In `components/WorkOverlay.tsx`, add the import at the top:
+
+```tsx
+import WorkGrid from "./WorkGrid";
+```
+
+and inside the `lns-wk__build` layer, directly after the `<ProcessBuild ... />` element, add:
+
+```tsx
+<WorkGrid
+  from={build}
+  onCta={() => {
+    setBuild(null);
+    close();
+  }}
+/>
+```
+
+Change nothing else in that file.
+
+## Do not
+- Do not put WorkGrid on the home page or wrap it in anything with `overflow: hidden`, `transform` or a fixed height. It must be the last thing inside the scrolling full-screen layer.
+- Do not add scroll-snap, smooth-scroll libraries or extra wheel/touch handlers. The component decides when the wheel scrolls the page and when it pans the grid.
+- Do not fill the empty CONFIG fields (year, url, client, result) with made-up values. Leave them "" and they stay hidden.
+
+## Check
+- Open any service, press "Watch it get built", scroll to the end: below "Your turn." a dark wall of tiles slides in, drifting slowly sideways.
+- Once it fills the screen, the wheel, trackpad, mouse drag and finger swipe move it in any direction, with a throw when you let go, and it never runs out.
+- "Back to the build" scrolls you back up into the build.
+- On a mouse: hovering a tile lifts it with a red outline, the picture leans toward the cursor, its name slides up, the other tiles dim, and the cursor is a round "Drag" / red "Open" label.
+- Click (not drag) a tile: it grows into a case study page (brief, what I did, client/year/type, Next project, Let's talk). Esc or × closes just the case study, not the build.
+- Let's talk in a case study closes the layer and opens the contact overlay.
+- Phone: swipe scrolls the page until the grid arrives, then swipes move the grid. Small tiles hide their caption.

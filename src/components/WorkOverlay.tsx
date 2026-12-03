@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import ProcessBuild, { BuildKey, MARK_D, MARK_VB } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
+import WorkGrid from "./WorkGrid";
 
 /* Late Night Studio: the Work layer. Opens from "My Work" in the nav (call openWork(event)).
    Entrance: the screen goes dark from where you clicked, your pieces appear as the dark windows of a building at night,
@@ -464,6 +465,13 @@ export default function WorkOverlay() {
               setBuild(null);
               close();
               openContactOverlay();
+            }}
+          />
+          <WorkGrid
+            from={build}
+            onCta={() => {
+              setBuild(null);
+              close();
             }}
           />
         </div>

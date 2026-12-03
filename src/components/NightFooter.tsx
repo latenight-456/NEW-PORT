@@ -2,14 +2,18 @@ import React, { useEffect, useRef, useState } from "react";
 import { openContactOverlay } from "./ContactOverlay";
 import { CONTACT } from "./ContactPage";
 import { replayLoader } from "./LogoLoader";
+import { MARK_D, MARK_VB } from "./ProcessBuild";
+import { openWork } from "./WorkOverlay";
 
 /* Late Night Studio: the site-wide footer. The lights go off at the bottom of the page.
    - Always "night": a dark band, full width, the same in light and dark mode.
    - A live strip: the time where the studio is, what that means ("Late night. The studio's open."),
      tonight's real moon phase, and whether you're taking on work.
    - Back to the top replays the logo loader (LogoLoader) and lands at the top.
-   - The giant LATENIGHT. wordmark is drawn as outlines; the cursor is a torch that lights the letters up.
-     On touch screens the torch drifts across on its own while the footer is on screen.
+   - Your logo, drawn in the characters of this site's own code. It types itself in when the footer arrives;
+     under the cursor (or a finger) the characters scramble and glow red.
+   - The giant LATENIGHT. wordmark is drawn as outlines; the cursor drags a trail of liquid colour through the letters
+     (lamp amber, signal red, plum, night blue). On touch screens the trail drifts across on its own.
    Self-contained: styles injected below, no packages. Edit only the CONFIG block. */
 
 /* ===================== CONFIG: edit these ===================== */
@@ -28,6 +32,9 @@ const LINKS: [string, string][] = [
 ];
 const SOCIALS: [string, string][] = [];
 const SIGN_OFF = "Designed and built by hand, mostly after dark.";
+/* the code your logo is drawn with (any text works; this is the footer's own code) */
+const CODE = `const fit=()=>{const avail=mark.clientWidth;if(!avail)return;words.forEach(w=>w.style.fontSize="100px");const w=words[0].getBoundingClientRect().width;if(w>0)words.forEach(x=>x.style.fontSize=((100*avail)/w).toFixed(2)+"px")};const paint=()=>{x+=(tx-x)*0.2;y+=(ty-y)*0.2;mark.style.setProperty("--mx",x+"px")};function moonPhase(d=new Date()){const days=(d.getTime()-NEW_MOON)/864e5;const p=(((days%SYNODIC)+SYNODIC)%SYNODIC)/SYNODIC;return{p}};<footer className="lns-nf"><h2>Got something to build?</h2><button onClick={()=>openContactOverlay()}>Let's talk</button></footer>;`;
+const CODE_COLOUR = "rgba(205,201,195,.5)";
 /* what the clock says about the hour, where the studio is */
 const MOODS: [number, string][] = [
   [0, "Late night. The studio's open."],
@@ -74,6 +81,142 @@ const Arrow = () => (
   </svg>
 );
 
+/* your logo in code characters; scrambles and glows under the pointer */
+function CodeMark() {
+  const cv = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = cv.current!;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const GLYPHS = "{}[]()<>=+-*/;:.,!?#$%&01";
+    let cells: { x: number; y: number; ch: string; heat: number; n: number; on: boolean }[] = [];
+    let W = 0, H = 0, step = 9, raf = 0, shown = 0, seen = false, visible = false;
+    const ptr = { x: -999, y: -999, on: false };
+
+    const build = () => {
+      const r = c.getBoundingClientRect();
+      W = Math.round(r.width);
+      H = Math.round(r.height);
+      if (!W || !H) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      c.width = W * dpr;
+      c.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      step = W < 360 ? 7 : 9;
+      // draw the mark small and read which cells it covers
+      const cols = Math.floor(W / step), rows = Math.floor(H / step);
+      const m = document.createElement("canvas");
+      m.width = cols;
+      m.height = rows;
+      const mc = m.getContext("2d")!;
+      const [vx, vy, vw, vh] = MARK_VB.split(" ").map(Number);
+      const k = Math.min(cols / vw, (rows * 0.92) / vh);
+      mc.translate((cols - vw * k) / 2, (rows - vh * k) / 2);
+      mc.scale(k, k);
+      mc.translate(-vx, -vy);
+      const path = new Path2D(MARK_D);
+      mc.fill(path);
+      mc.lineWidth = 1.6 / k; // thicken the line so it reads in characters
+      mc.lineJoin = "round";
+      mc.strokeStyle = "#000";
+      mc.stroke(path);
+      const a = mc.getImageData(0, 0, cols, rows).data;
+      cells = [];
+      let n = 0;
+      // every cell holds the next character of the code; the ones inside the mark are bright
+      for (let j = 0; j < rows; j++)
+        for (let i = 0; i < cols; i++) {
+          const ch = CODE[n % CODE.length];
+          cells.push({ x: i * step + step / 2, y: j * step + step / 2, ch: ch === " " ? "·" : ch, heat: 0, n: n++, on: a[(j * cols + i) * 4 + 3] > 60 });
+        }
+      if (reduce) shown = cells.length;
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = `600 ${step + 1}px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const R2 = (W < 360 ? 46 : 70) ** 2;
+      let busy = shown < cells.length;
+      for (let i = 0; i < cells.length && i < shown; i++) {
+        const q = cells[i];
+        const d = (q.x - ptr.x) ** 2 + (q.y - ptr.y) ** 2;
+        if (ptr.on && d < R2) q.heat = Math.max(q.heat, 1 - d / R2);
+        let ch = q.ch;
+        if (q.heat > 0.02) {
+          busy = true;
+          if (Math.random() < q.heat) ch = GLYPHS[(Math.random() * GLYPHS.length) | 0];
+          ctx.fillStyle = q.heat > 0.5 ? "#ff7a45" : "#ed1d04";
+          ctx.globalAlpha = 0.55 + q.heat * 0.45;
+          q.heat *= 0.93;
+        } else {
+          q.heat = 0;
+          ctx.fillStyle = CODE_COLOUR;
+          ctx.globalAlpha = q.on ? 1 : 0.1;
+        }
+        // the newest characters (still typing in) are red
+        if (shown < cells.length && i > shown - 60) {
+          ctx.fillStyle = "#ed1d04";
+          ctx.globalAlpha = 1;
+        }
+        ctx.fillText(ch, q.x, q.y);
+      }
+      ctx.globalAlpha = 1;
+      return busy;
+    };
+    const loop = () => {
+      raf = 0;
+      if (shown < cells.length) shown = Math.min(cells.length, shown + Math.max(20, cells.length / 80));
+      if ((draw() || ptr.on) && visible) raf = requestAnimationFrame(loop);
+    };
+    const kick = () => {
+      if (!raf && visible) raf = requestAnimationFrame(loop);
+    };
+
+    const move = (e: PointerEvent) => {
+      const r = c.getBoundingClientRect();
+      ptr.x = e.clientX - r.left;
+      ptr.y = e.clientY - r.top;
+      ptr.on = ptr.x > -80 && ptr.y > -80 && ptr.x < W + 80 && ptr.y < H + 80;
+      if (ptr.on) kick();
+    };
+    const leave = () => {
+      ptr.on = false;
+      kick();
+    };
+    const io = new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (visible && !seen) seen = true;
+      kick();
+    });
+    const ro = new ResizeObserver(() => {
+      build();
+      draw();
+      kick();
+    });
+    io.observe(c);
+    ro.observe(c);
+    if (!reduce) {
+      window.addEventListener("pointermove", move, { passive: true });
+      window.addEventListener("pointerdown", move, { passive: true });
+      window.addEventListener("pointerup", leave);
+      document.documentElement.addEventListener("pointerleave", leave);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      ro.disconnect();
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerdown", move);
+      window.removeEventListener("pointerup", leave);
+      document.documentElement.removeEventListener("pointerleave", leave);
+    };
+  }, []);
+  return <canvas ref={cv} className="lns-nf__code" aria-hidden="true" />;
+}
+
 export default function NightFooter() {
   const ref = useRef<HTMLElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
@@ -110,27 +253,38 @@ export default function NightFooter() {
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const touch = window.matchMedia("(hover: none)").matches;
-    let x = -999;
-    let y = -999;
+    // the liquid: four blobs of colour chase the pointer, each a little slower than the one before,
+    // so moving leaves a trail that stretches out and catches up
+    const EASE = [0.22, 0.13, 0.08, 0.05];
+    const blobs = EASE.map(() => ({ x: -999, y: -999 }));
     let tx = -999;
     let ty = -999;
     let r = 0;
     let tr = 0;
     let raf = 0;
+    const put = () => {
+      blobs.forEach((b, i) => {
+        mark.style.setProperty(`--x${i}`, `${b.x.toFixed(1)}px`);
+        mark.style.setProperty(`--y${i}`, `${b.y.toFixed(1)}px`);
+      });
+      mark.style.setProperty("--mr", `${Math.max(0, r).toFixed(1)}px`);
+    };
     const paint = () => {
       raf = 0;
-      x += (tx - x) * 0.2;
-      y += (ty - y) * 0.2;
-      r += (tr - r) * 0.15;
-      mark.style.setProperty("--mx", `${x}px`);
-      mark.style.setProperty("--my", `${y}px`);
-      mark.style.setProperty("--mr", `${Math.max(0, r)}px`);
-      if (Math.abs(tx - x) + Math.abs(ty - y) + Math.abs(tr - r) > 0.3) raf = requestAnimationFrame(paint);
+      let moving = Math.abs(tr - r);
+      blobs.forEach((b, i) => {
+        b.x += (tx - b.x) * EASE[i];
+        b.y += (ty - b.y) * EASE[i];
+        moving += Math.abs(tx - b.x) + Math.abs(ty - b.y);
+      });
+      r += (tr - r) * 0.12;
+      put();
+      if (moving > 0.5) raf = requestAnimationFrame(paint);
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(paint);
     };
-    const size = () => Math.max(90, mark.clientHeight * 0.75);
+    const size = () => Math.max(110, mark.clientHeight * 0.9);
 
     const unfit = () => {
       ro.disconnect();
@@ -147,10 +301,7 @@ export default function NightFooter() {
       const b = mark.getBoundingClientRect();
       tx = e.clientX - b.left;
       ty = e.clientY - b.top;
-      if (x < -900) {
-        x = tx;
-        y = ty;
-      }
+      if (blobs[0].x < -900) blobs.forEach((p) => ((p.x = tx), (p.y = ty)));
       tr = size();
       kick();
     };
@@ -173,12 +324,13 @@ export default function NightFooter() {
         tx = (0.5 - Math.cos(s * Math.PI * 2) / 2) * w;
         ty = mark.clientHeight * (0.5 + Math.sin(s * Math.PI * 4) * 0.12);
         tr = size();
-        x = tx;
-        y = ty;
+        if (blobs[0].x < -900) blobs.forEach((p) => ((p.x = tx), (p.y = ty)));
+        blobs.forEach((p, i) => {
+          p.x += (tx - p.x) * EASE[i];
+          p.y += (ty - p.y) * EASE[i];
+        });
         r += (tr - r) * 0.1;
-        mark.style.setProperty("--mx", `${x}px`);
-        mark.style.setProperty("--my", `${y}px`);
-        mark.style.setProperty("--mr", `${r}px`);
+        put();
         drift = requestAnimationFrame(loop);
       };
       io = new IntersectionObserver(([en]) => {
@@ -261,10 +413,22 @@ export default function NightFooter() {
       </div>
 
       <div className="lns-nf__cols">
+        <CodeMark />
         <nav aria-label="Footer">
           <span className="lns-nf__label">Menu</span>
           {LINKS.map(([t, h]) => (
-            <a key={t} href={h}>
+            <a
+              key={t}
+              href={h}
+              onClick={
+                h === "#work"
+                  ? (e) => {
+                      e.preventDefault();
+                      openWork(e);
+                    }
+                  : undefined
+              }
+            >
               {t}
             </a>
           ))}
@@ -287,7 +451,7 @@ export default function NightFooter() {
         )}
       </div>
 
-      {/* the wordmark: outlines, and a torch that lights them */}
+      {/* the wordmark: outlines, and a trail of liquid colour through them */}
       <div ref={markRef} className="lns-nf__mark" aria-label="Late Night Studio" role="img">
         <span className="lns-nf__word lns-nf__word--line" aria-hidden="true">
           {WORD}
@@ -355,22 +519,28 @@ const CSS = `
 @keyframes lnsNfPulse{70%{box-shadow:0 0 0 9px rgba(237,29,4,0)}100%{box-shadow:0 0 0 0 rgba(237,29,4,0)}}
 
 /* link columns */
-.lns-nf__cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:32px;padding:40px 0 clamp(40px,6vw,80px)}
+.lns-nf__cols{position:relative;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr)) minmax(260px,1.4fr);gap:32px;align-items:start;padding:40px 0 clamp(40px,6vw,80px)}
+.lns-nf__code{grid-column:4;grid-row:1 / span 3;width:100%;height:clamp(260px,26vw,400px);display:block;cursor:crosshair}
 .lns-nf__cols a{display:flex;align-items:center;gap:6px;width:fit-content;padding:5px 0;font-size:16px;color:var(--nf-ink);transition:color .25s,gap .25s}
 .lns-nf__cols a:hover{color:var(--nf-red);gap:10px}
 .lns-nf__cols a svg{width:13px;height:13px;opacity:.6}
 
 /* the wordmark */
-.lns-nf__mark{position:relative;width:100%;min-width:100%;grid-column:1 / -1;line-height:.8;user-select:none;--mx:-999px;--my:-999px;--mr:0px}
+.lns-nf__mark{position:relative;width:100%;min-width:100%;grid-column:1 / -1;line-height:.8;user-select:none;--mr:0px;
+  --x0:-999px;--y0:-999px;--x1:-999px;--y1:-999px;--x2:-999px;--y2:-999px;--x3:-999px;--y3:-999px}
 .lns-nf__word{display:block;width:max-content;max-width:none;white-space:nowrap;font-family:var(--lns-display, system-ui, sans-serif);font-weight:800;letter-spacing:-.02em;font-size:16vw}
 .lns-nf__word--line{color:transparent;-webkit-text-stroke:1px rgba(205,201,195,.28)}
 .lns-nf__word--line .lns-nf__dot{-webkit-text-stroke-color:rgba(237,29,4,.6)}
-.lns-nf__word--lit{position:absolute;left:0;top:0;color:var(--nf-ink);
-  -webkit-mask:radial-gradient(circle var(--mr) at var(--mx) var(--my), #000 55%, transparent 100%);
-          mask:radial-gradient(circle var(--mr) at var(--mx) var(--my), #000 55%, transparent 100%)}
-.lns-nf__word--lit .lns-nf__dot{color:var(--nf-red)}
+.lns-nf__word--lit{position:absolute;left:0;top:0;color:transparent;-webkit-text-fill-color:transparent;
+  background:
+    radial-gradient(circle calc(var(--mr) * .55) at var(--x0) var(--y0), #ffb347 0%, rgba(255,179,71,0) 100%),
+    radial-gradient(circle calc(var(--mr) * .8) at var(--x1) var(--y1), #ed1d04 0%, rgba(237,29,4,0) 100%),
+    radial-gradient(circle calc(var(--mr) * .95) at var(--x2) var(--y2), #b3124e 0%, rgba(179,18,78,0) 100%),
+    radial-gradient(circle calc(var(--mr) * 1.1) at var(--x3) var(--y3), #3a2be0 0%, rgba(58,43,224,0) 100%);
+  -webkit-background-clip:text;background-clip:text}
+.lns-nf__word--lit .lns-nf__dot{-webkit-text-fill-color:transparent}
 .lns-nf__dot{display:inline}
-.lns-nf__mark.is-static .lns-nf__word--lit{-webkit-mask:none;mask:none}
+.lns-nf__mark.is-static .lns-nf__word--lit{background:linear-gradient(90deg,#3a2be0,#b3124e 35%,#ed1d04 65%,#ffb347);-webkit-background-clip:text;background-clip:text}
 
 /* bottom bar */
 .lns-nf__bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px;padding-top:20px;
@@ -383,6 +553,8 @@ const CSS = `
   .lns-nf__cell,.lns-nf__cell + .lns-nf__cell{padding:20px 0;border-left:0}
   .lns-nf__cell + .lns-nf__cell{border-top:1px solid var(--nf-line)}
   .lns-nf__sign{order:3;width:100%}
+  .lns-nf__cols{grid-template-columns:1fr 1fr}
+  .lns-nf__code{grid-column:1 / -1;grid-row:auto;height:240px}
 }
 @media (prefers-reduced-motion:reduce){.lns-nf *{transition:none!important;animation:none!important}}
 `;

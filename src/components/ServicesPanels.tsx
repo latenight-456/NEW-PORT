@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import ProcessBuild, { BuildKey, MARK_D, MARK_VB, NightShot, SKELETON } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
+import WorkGrid from "./WorkGrid";
 
 /* Late Night Studio: Services as expanding panels.
    Tall panels in a row; the one you hover (or tap, or tab to) widens and shows its art, text and link.
@@ -334,6 +335,7 @@ export default function ServicesPanels() {
               </svg>
             </button>
             <ProcessBuild build={open.key} tabs onCta={close} />
+            <WorkGrid from={open.key} onCta={close} />
           </div>,
           document.body
         )}
