@@ -18,25 +18,29 @@ const NOTE = "go on, press it";
 const LAST = { title: "Your turn.", text: "Everything above ends in this one button. Press it and we start yours." };
 const WEB = {
   tab: "Website",
-  intro: "From a first chat to a live site.",
+  intro: "From a blank page to a live site.",
   ask: "Hi! I need a website for my business.",
-  reply: "Let's build it.",
-  brand: "yourbrand",
-  url: "yourbusiness.com",
-  /* the finished site. Upload a screenshot to your project and put its path here; in "Live." it pulls down over the demo */
-  shot: "/images/website-benansah.png",
-  headline: ["Your", "business,", "online."], // one entry per word; they blur in one by one
-  body: "A website that works as hard as you do, on every screen.",
-  second: "See more",
-  nav: ["Work", "Services", "Contact"],
+  reply: "Let's sketch it.",
+  /* the demo site that gets built: a made-up brand, so nobody mistakes it for a real client */
+  brand: "relay",
+  login: "Log in",
+  signup: "Sign up",
+  eyebrow: "New · the AI campaign planner",
+  headline: ["Scale your", "brand", "everywhere"], // line 1, line 2, and the blue word at the end of line 2
+  sub: "One marketing hub to launch campaigns on every channel and see what's working.",
+  primary: "Book a demo",
+  secondary: "See it work",
+  chips: ["Growth", "Reach", "Audience growth"],
+  stats: [["Audience growth", ".2K"], ["Total reach", ".0M"]] as [string, string][], // the numbers count up to 678 and 15
+  info: ["relay helps marketing teams automate the busywork, see", "campaign performance", " live, and", "decide faster", " with AI that does the counting."],
   steps: [
     { title: "A conversation.", text: "Every project starts with one point: what you do, and who needs to find you." },
-    { title: "A grid.", text: "Lines and columns first, so everything lines up later." },
-    { title: "A layout.", text: "Boxes before beauty: where the menu, headline and buttons belong." },
-    { title: "A typeface.", text: "Words get a voice. Size and line breaks are tuned by eye." },
-    { title: "A colour.", text: "A few colours, used with discipline. Yours, not a template's." },
-    { title: "A line of code.", text: "Written by hand, so it loads fast on any phone." },
-    { title: "Live.", text: "Tested, launched and handed over with no loose ends." },
+    { title: "A blank page.", text: "No template. A white page and a pen." },
+    { title: "A sketch.", text: "The whole page in rough lines first: where things go, before how they look." },
+    { title: "A headline.", text: "The words go in as outlines, so size and line breaks get tuned by eye." },
+    { title: "A colour.", text: "Then it turns real: one palette, applied everywhere at once." },
+    { title: "The details.", text: "The phone, the numbers, the small proof points that make people trust it." },
+    { title: "Live.", text: "Launched, fast on every phone, and it moves like it means it." },
   ],
 };
 const LOGO = {
@@ -64,7 +68,7 @@ const FLYER = {
   reply: "Let's make it hot.",
   /* the finished flyer. Upload it to your project (e.g. public/images/) and put its path here.
      The build draws its layout and type, then this photo paints in over it. */
-  image: "/images/flyer-tropic.jpg",
+  image: "/images/tropic-like-its-hot.jpg",
   // the type on the flyer, so the build writes the same words before the photo goes in
   h1: "TROPIC",
   h2: "LIKE IT'S",
@@ -86,16 +90,21 @@ const FLYER = {
 };
 const SYSTEM = {
   tab: "System",
-  intro: "From a notebook to a working system.",
-  ask: "Hi! Our bookings still live in a notebook.",
+  intro: "From a group chat to a working system.",
+  ask: "Hi! Our deliveries are tracked in a WhatsApp group.",
   reply: "Let's build you a system.",
-  /* the finished system. In "Live." this screenshot pulls down over the demo dashboard */
-  shot: "/images/system-merchsales.png",
-  app: "Bookings",
-  nav: ["Dashboard", "Bookings", "Customers", "Staff", "Settings"],
+  shot: "", // not used any more: "Live." now ends on the client's own site (below)
+  app: "Dispatch",
+  nav: ["Dashboard", "Deliveries", "Drivers", "Customers", "Settings"],
   greeting: "Good morning, Esi",
-  action: "+ New booking",
-  stats: [["Today", "24"], ["This week", "138"], ["No-shows", "2"]],
+  action: "+ New delivery",
+  stats: [["Today", "24"], ["On the road", "9"], ["Running late", "1"]],
+  chart: "Deliveries this week",
+  map: [
+    ["Customers", ["name", "phone", "address"]],
+    ["Deliveries", ["pickup · drop", "driver", "status"]],
+    ["Drivers", ["name", "van", "shift"]],
+  ] as [string, string[]][],
   rows: [
     ["09:00", "Ama Mensah", "Confirmed"],
     ["09:30", "Kojo Boateng", "Confirmed"],
@@ -103,16 +112,34 @@ const SYSTEM = {
     ["11:15", "Yaw Darko", "Confirmed"],
   ],
   newRow: ["10:30", "Kofi Asante", "New"],
-  flow: ["New booking", "1 day before", "Send SMS reminder"],
-  toast: "Reminder sent to Ama · see you at 9:00",
+  flow: ["Driver picks up", "10 min away", "Send SMS to customer"],
+  toast: "Ama: your parcel is 10 minutes away",
+  /* the client's own website, revealed in "Live." (a made-up delivery company) */
+  site: {
+    brand: "movr",
+    nav: ["Services", "Process", "Tracking", "About"],
+    navCta: "Track a parcel",
+    eyebrow: "Over 1,200 businesses in Accra ship with us",
+    headline: ["Deliveries that land", "on time, every time."],
+    sub: "Same-day across Accra, bulk cargo across Ghana, and you can watch every parcel move.",
+    cta: "Get a quote",
+    cta2: "How it works",
+    logos: ["kente&co", "Afro Mart", "Nyame Foods", "Osu Prints", "Tema Tiles"],
+    servicesTitle: "We move it safely, whatever it is.",
+    services: ["Same-day", "Bulk cargo", "Air freight", "Drone drop"],
+    trackEyebrow: "Live tracking",
+    trackTitle: "Every parcel, on the map.",
+    trackText: "The same system the dispatch team uses tells your customer exactly when to open the door.",
+    eta: "Arriving in 10 min · Ama, East Legon",
+  },
   steps: [
-    { title: "A conversation.", text: "Every system starts with how you work today: who books, who serves, what gets missed." },
-    { title: "A map.", text: "Customers, bookings, staff. What connects to what, before any screen exists." },
+    { title: "A conversation.", text: "Every system starts with how you work today: who books, who drives, what gets lost in the chat." },
+    { title: "A map.", text: "Customers, deliveries, drivers. What connects to what, before any screen exists." },
     { title: "Screens.", text: "The dashboard is laid out around the questions you ask every morning." },
-    { title: "Real data.", text: "Your real bookings, counted and charted as they come in." },
+    { title: "Real data.", text: "Your real deliveries, counted and charted as they happen." },
     { title: "A colour.", text: "Colour only where it matters: what needs your attention today." },
-    { title: "Automations.", text: "Reminders send themselves and new bookings land on their own. No more chasing." },
-    { title: "Live.", text: "Handed over and in use every day, on the desk and on the go." },
+    { title: "Automations.", text: "Customers get a text when the van is close. Nobody has to chase anyone." },
+    { title: "Live.", text: "The system runs the business, and the customer-facing site runs on it." },
   ],
 };
 const VIDEO = {
@@ -174,24 +201,25 @@ const END: Pt[] = [[7.3, 700, 420, 0], [7.55, 560, 300, 0], [7.7, 620, 330, 0]];
 const ROUTES: Record<Key, Pt[]> = {
   web: [
     ...START, [0.98, 40, 44, 0],
-    [1.0, 40, 44, 1], [1.48, 822, 44, 1], [1.52, 822, 44, 0], // sweeps the grid columns in
-    [1.76, 0, 0, 0], [1.78, 0, 0, 1], [1.98, 880, 540, 1], [2.0, 880, 540, 0], // drags out the browser frame
-    [2.03, 40, 60, 0], [2.04, 40, 60, 1], [2.12, 170, 94, 1], [2.13, 170, 94, 0], // logo
-    [2.15, 490, 64, 0], [2.16, 490, 64, 1], [2.265, 734, 92, 1], [2.275, 734, 92, 0], // menu (in the wrong place)
-    [2.29, 40, 130, 0], [2.3, 40, 130, 1], [2.42, 440, 258, 1], [2.43, 440, 258, 0], // headline
-    [2.44, 40, 290, 0], [2.45, 40, 290, 1], [2.53, 360, 344, 1], [2.54, 360, 344, 0], // body
-    [2.55, 40, 370, 0], [2.56, 40, 370, 1], [2.62, 210, 422, 1], [2.63, 210, 422, 0], // button
-    [2.635, 226, 370, 0], [2.64, 226, 370, 1], [2.7, 376, 422, 1], [2.71, 376, 422, 0], // second button
-    [2.72, 480, 120, 0], [2.73, 480, 120, 1], [2.85, 840, 420, 1], [2.86, 840, 420, 0], // image
-    [2.9, 540, 78, 0], [2.91, 540, 78, 1], [2.99, 650, 78, 1], [3.0, 650, 78, 0], // drags the menu into place
-    [3.05, 70, 170, 0], [3.06, 70, 170, 1], [3.1, 70, 170, 0], // clicks into the headline
-    [3.43, 70, 310, 0], [3.44, 70, 310, 1], [3.48, 70, 310, 0], // clicks into the body copy
-    [3.9, 380, 330, 0],
-    [4.08, 297, -45, 0], [4.1, 297, -45, 1], [4.34, 184, 396, 1], [4.36, 184, 396, 0], // carries red to the button
-    [4.48, 660, 120, 0], [4.5, 660, 120, 1], [4.95, 660, 420, 1], [4.97, 660, 420, 0], // paints the artwork down
-    [5.06, 600, 200, 0], [5.08, 600, 200, 1], [5.11, 600, 200, 0], [5.7, 600, 240, 0], [5.9, 860, 330, 0],
-    [6.15, 440, 17, 0], [6.17, 440, 17, 1], [6.21, 440, 17, 0], // clicks the address bar: publish
-    [6.24, 600, 40, 0], [6.25, 600, 40, 1], [6.6, 600, 530, 1], [6.62, 600, 530, 0], // pulls the real site down
+    [1.0, 40, 44, 1], [1.2, 840, 510, 1], [1.22, 840, 510, 0], // drags out a blank page
+    [1.25, 56, 58, 0], [1.26, 56, 58, 1], [1.44, 824, 72, 1], [1.45, 824, 72, 0], // sketches the nav
+    [1.46, 40, 148, 0], [1.47, 40, 148, 1], [1.7, 190, 244, 1], [1.72, 190, 244, 0], // the wires on the left
+    [1.74, 840, 148, 0], [1.75, 840, 148, 1], [1.95, 690, 244, 1], [1.97, 690, 244, 0], // and on the right
+    [2.02, 340, 94, 0], [2.03, 340, 94, 1], [2.3, 610, 176, 1], [2.32, 610, 176, 0], // headline lines
+    [2.4, 336, 250, 0], [2.41, 336, 250, 1], [2.5, 544, 280, 1], [2.51, 544, 280, 0], // buttons
+    [2.52, 392, 306, 0], [2.53, 392, 306, 1], [2.68, 488, 510, 1], [2.69, 488, 510, 0], // the phone, crossed out
+    [2.75, 208, 328, 0], [2.76, 208, 328, 1], [2.86, 290, 382, 1], [2.87, 290, 382, 0], // the little card
+    [2.9, 528, 416, 0], [2.91, 528, 416, 1], [3.0, 830, 502, 1], [3.01, 830, 502, 0], // the stats
+    [3.05, 280, 130, 0], [3.06, 280, 130, 1], [3.3, 600, 130, 1], [3.31, 600, 130, 0], // traces the headline in outline
+    [3.32, 236, 178, 0], [3.33, 236, 178, 1], [3.6, 640, 178, 1], [3.61, 640, 178, 0],
+    [3.62, 300, 205, 0], [3.63, 300, 205, 1], [3.66, 300, 205, 0], // clicks into the subline
+    [3.9, 420, 300, 0],
+    [4.08, 297, -45, 0], [4.1, 297, -45, 1], [4.34, 440, 304, 1], [4.36, 440, 304, 0], // carries the blue in: it floods the page
+    [4.6, 560, 330, 0],
+    [5.05, 440, 420, 0], [5.06, 440, 420, 1], [5.4, 440, 340, 1], [5.42, 440, 340, 0], // lifts the phone up
+    [5.5, 560, 324, 0], [5.51, 560, 324, 1], [5.54, 560, 324, 0], // the chips
+    [5.7, 600, 450, 0], [5.71, 600, 450, 1], [5.74, 600, 450, 0], // the stats
+    [6.2, 386, 265, 0], [6.22, 386, 265, 1], [6.26, 386, 265, 0], // presses "Book a demo": it goes live
     [6.6, 700, 470, 0], ...END,
   ],
   logo: [
@@ -273,8 +301,8 @@ const ROUTES: Record<Key, Pt[]> = {
     [5.03, 250, 210, 0], [5.05, 250, 210, 1], [5.13, 510, 480, 1], [5.14, 510, 480, 0],
     [5.5, 470, 400, 0], [5.62, 660, 470, 0], [5.95, 700, 300, 0],
     // live: taps the phone
-    [6.03, 440, 44, 0], [6.05, 440, 44, 1], [6.4, 440, 500, 1], [6.42, 440, 500, 0], // pulls the real system down
-    [6.55, 765, 260, 0], [6.6, 765, 260, 1], [6.64, 765, 260, 0], [6.9, 700, 420, 0],
+    [6.03, 796, 44, 0], [6.05, 796, 44, 1], [6.45, 90, 496, 1], [6.47, 90, 496, 0], // peels the dashboard off: the client's site is underneath
+    [6.6, 150, 292, 0], [6.62, 150, 292, 1], [6.66, 150, 292, 0], [6.9, 700, 420, 0], // tries the site
     ...END,
   ],
   video: [
@@ -294,7 +322,7 @@ const ROUTES: Record<Key, Pt[]> = {
     [3.3, 450, 414, 0], [3.32, 450, 414, 1], [3.35, 450, 414, 0], // deletes the tail, the rest ripples left
     [3.7, 600, 250, 0], [3.95, 700, 300, 0],
     [4.08, 297, -45, 0], [4.1, 297, -45, 1], [4.34, 580, 186, 1], [4.36, 580, 186, 0], // carries the grade onto the shot
-    [4.38, 322, 186, 0], [4.4, 322, 186, 1], [4.8, 838, 186, 1], [4.82, 838, 186, 0], // wipes before -> after
+    [4.38, 322, 186, 0], [4.4, 322, 186, 1], [4.8, 838, 186, 1], [4.82, 838, 186, 0], // wipes before → after
     [4.95, 700, 300, 0],
     [5.33, 220, 379, 0], [5.35, 220, 379, 1], [5.47, 420, 379, 1], [5.48, 420, 379, 0], // drags out the title
     [5.9, 700, 300, 0],
@@ -309,13 +337,13 @@ const CARRY: Record<Key, [number, number]> = { web: [4.1, 4.34], logo: [5.1, 5.3
 const COLOUR_STEP: Record<Key, number> = { web: 4, logo: 5, flyer: 4, system: 4, video: 4 };
 const BASE_SWATCHES: [string, string][] = [["Ink", "#28272a"], ["Paper", "#cdc9c3"], ["Red", "#ed1d04"]];
 const SWATCHES: Record<Key, [string, string][]> = {
-  web: BASE_SWATCHES,
+  web: [["Navy", "#0f1f4d"], ["Sky", "#dbe7f8"], ["Signal", "#3654d6"]],
   logo: [["Ink", "#28272a"], ["Paper", "#cdc9c3"], ["Flame", LOGO.colour]],
   flyer: FLYER.palette,
   system: BASE_SWATCHES,
   video: VIDEO.palette,
 };
-const CARRY_COLOUR: Record<Key, string> = { web: "#ed1d04", logo: LOGO.colour, flyer: FLYER.palette[1][1], system: "#ed1d04", video: VIDEO.palette[1][1] };
+const CARRY_COLOUR: Record<Key, string> = { web: "#3654d6", logo: LOGO.colour, flyer: FLYER.palette[1][1], system: "#ed1d04", video: VIDEO.palette[1][1] };
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 function routeAt(R: Pt[], q: number) {
@@ -333,21 +361,8 @@ function routeAt(R: Pt[], q: number) {
   return { x: L[1], y: L[2], down: false };
 }
 
-/* ---------------- website ---------------- */
-const CODE_A = 5.08; // the code window types out as one stream between these playheads
-const CODE_B = 5.66;
-const CODE: [string, string][][] = [
-  [["u", "<header"], ["", " "], ["i", "class"], ["", "="], ["q", '"hero"'], ["u", ">"]],
-  [["", "  "], ["u", "<h1>"], ["", "Your business, online."], ["u", "</h1>"]],
-  [["", "  "], ["u", "<a"], ["", " "], ["i", "href"], ["", "="], ["q", '"#contact"'], ["", " "], ["i", "class"], ["", "="], ["q", '"btn"'], ["u", ">"]],
-  [["", "    Let's talk"]],
-  [["", "  "], ["u", "</a>"]],
-  [["u", "</header>"]],
-];
-const CODE_LEN = CODE.flat().reduce((n, [, t]) => n + t.length, 0);
-
 /* the real finished work: paints down over the demo once it has loaded (if it can't load, the demo ending stays) */
-const SHOT_IN: Partial<Record<Key, number>> = { web: 6.6, system: 6.4 }; // when the screenshot has fully covered the demo
+const SHOT_IN: Partial<Record<Key, number>> = { system: 6.4 }; // when the screenshot has fully covered the demo
 const ShotCtx = React.createContext<(ok: boolean) => void>(() => {});
 function Shot({ src, className, a, d }: { src: string; className: string; a: number; d: number }) {
   const ok = React.useContext(ShotCtx);
@@ -364,119 +379,230 @@ function Shot({ src, className, a, d }: { src: string; className: string; a: num
   );
 }
 
-function WebScene() {
-  let c0 = 0;
-  const span = CODE_B - CODE_A;
+/* ---------------- website ----------------
+   Blank page → a hand-drawn wireframe → the headline as outlines → colour floods in and it turns into the real site
+   → the details arrive → "Live.": the page comes alive on its own (numbers count, signals run along the lines). */
+const jit = (s: number) => {
+  const v = Math.sin(s * 91.7 + 3.1) * 43758.5453;
+  return v - Math.floor(v) - 0.5;
+};
+const f1 = (n: number) => n.toFixed(1);
+/* a rectangle drawn by hand: edges bow a little and the end overshoots the start */
+function wob(x: number, y: number, w: number, h: number, seed = 1) {
+  const j = (i: number) => jit(seed * 17 + i) * 2.4;
   return (
-    <>
-      {/* grid: columns grow down one after another */}
-      <div className="cols">
-        {Array.from({ length: 12 }, (_, i) => (
-          <span key={i} style={sc(1.0 + i * 0.04, 0.3)} />
-        ))}
-      </div>
-      {/* the browser frame */}
-      <div className="frame" style={sc(1.78, 0.2)}>
-        <div className="bar">
-          <b />
-          <b />
-          <b />
-          <span className="url">
-            <i /> {WEB.url}
-          </span>
-        </div>
-      </div>
-      {/* boxes are dragged out corner to corner; text arrives inside them */}
-      <div className="box logo" style={{ left: 40, top: 60, width: 130, height: 34, ...sc(2.04, 0.08), ...dv(-70, -60) }}>
-        <span className="t">
-          <T text={WEB.brand} a={3.35} b={3.5} />
-          <span className="red">.</span>
-        </span>
-      </div>
-      {WEB.nav.map((n, i) => (
-        <div key={n} className="box pill" style={{ left: 600 + i * 84, top: 64, width: 76, height: 28, ...sc(2.16 + i * 0.035, 0.035), ...dv(40 + i * 40, -90 + i * 20) }}>
-          <span className="t">
-            <T text={n} a={3.4 + i * 0.05} b={3.5 + i * 0.05} />
-          </span>
-        </div>
-      ))}
-      <div className="box img" style={{ left: 480, top: 120, width: 360, height: 300, ...sc(2.73, 0.12), ...dv(120, 40) }}>
-        <svg className="x" viewBox="0 0 360 300" preserveAspectRatio="none" style={sc(2.85, 0.1)}>
-          <path d="M0 0L360 300M360 0L0 300" pathLength={1} />
-        </svg>
-        <span className="art" style={sc(4.5, 0.45)}>
-          <span className="moon" />
-          <span className="star" style={{ left: "22%", top: "24%" }} />
-          <span className="star" style={{ left: "74%", top: "70%" }} />
-          <span className="star" style={{ left: "64%", top: "18%" }} />
-        </span>
-      </div>
-      <div className="box head" style={{ left: 40, top: 130, width: 400, height: 128, ...sc(2.3, 0.12), ...dv(-110, -30) }}>
-        <span className="bars" style={sc(3.05, 0.35)}>
-          <s style={{ width: "88%" }} />
-          <s style={{ width: "54%" }} />
-        </span>
-        <span className="t">
-          {WEB.headline.map((w, i) => (
-            <React.Fragment key={w + i}>
-              <span className="hw" style={sc(3.0 + i * 0.12, 0.22)}>
-                {w}
-              </span>
-              {i === WEB.headline.length - 2 ? <br /> : " "}
-            </React.Fragment>
+    `M${f1(x + j(1))} ${f1(y + j(2))}Q${f1(x + w / 2)} ${f1(y + j(3) * 1.6)} ${f1(x + w + j(4))} ${f1(y + j(5))}` +
+    `Q${f1(x + w + j(6) * 1.6)} ${f1(y + h / 2)} ${f1(x + w + j(7))} ${f1(y + h + j(8))}` +
+    `Q${f1(x + w / 2)} ${f1(y + h + j(9) * 1.6)} ${f1(x + j(10))} ${f1(y + h + j(11))}` +
+    `Q${f1(x + j(12) * 1.6)} ${f1(y + h / 2)} ${f1(x + j(1) + 2)} ${f1(y + j(2) - 2)}`
+  );
+}
+function wl(x1: number, y1: number, x2: number, y2: number, seed = 1) {
+  const j = (i: number) => jit(seed * 23 + i) * 2.6;
+  return `M${f1(x1 + j(1))} ${f1(y1 + j(2))}Q${f1((x1 + x2) / 2 + j(3))} ${f1((y1 + y2) / 2 + j(4) * 1.4)} ${f1(x2 + j(5))} ${f1(y2 + j(6))}`;
+}
+/* the site's wiring: lines that run in from both edges (same geometry for the sketch and the finished site) */
+const WIRES = [
+  "M0 104H66V200H150",
+  "M0 248H112V296H206",
+  "M0 330H36",
+  "M800 104H734V200H650",
+  "M800 248H688V296H594",
+  "M800 330H764",
+];
+const NODES: [number, number, number][] = [[52, 152, 0], [98, 236, 1], [734, 152, 2], [688, 236, 3], [22, 318, 4], [778, 318, 5]]; // little tiles on the wires
+function WebScene() {
+  const S = WEB;
+  // [x, y, w, h, start] sketch boxes, in the order the pointer draws them
+  const boxes: [number, number, number, number, number][] = [
+    [16, 14, 118, 30, 1.25], [104, 16, 26, 26, 1.3], [660, 14, 58, 28, 1.35], [724, 14, 60, 28, 1.4],
+    [150, 182, 38, 38, 1.92], [612, 182, 38, 38, 1.96],
+    [296, 206, 100, 30, 2.4], [404, 206, 100, 30, 2.45],
+    [352, 262, 96, 210, 2.5],
+    [168, 284, 82, 54, 2.75],
+    [470, 268, 98, 24, 2.85], [476, 300, 70, 24, 2.88], [460, 334, 104, 26, 2.91],
+    [488, 372, 146, 86, 2.94], [644, 372, 146, 86, 2.97],
+  ];
+  const lines: [number, number, number, number, number][] = [
+    [300, 50, 500, 50, 2.02], [250, 84, 550, 84, 2.06], [230, 132, 570, 132, 2.14], [290, 164, 510, 164, 2.3], [320, 178, 480, 178, 2.34],
+    [24, 372, 290, 372, 2.98], [24, 392, 300, 392, 3.0], [24, 412, 280, 412, 3.02], [24, 432, 200, 432, 3.04],
+  ];
+  return (
+    <div className="wb" style={sc(1.02, 0.18)}>
+      {/* Before / After */}
+      <span className="wb-tag A" style={sc(1.05, 0.12)}>
+        <b className="wb-before">Before</b>
+        <b className="wb-after">After</b>
+      </span>
+      <div className="wb-page A">
+        {/* the finished background floods in from where the colour lands */}
+        <span className="wb-bg A" style={sc(4.34, 0.4)} />
+        {/* finished wiring, nodes and icon tiles */}
+        <svg className="wb-wires A" viewBox="0 0 800 466" aria-hidden="true">
+          {WIRES.map((d, i) => (
+            <path key={i} d={d} pathLength={1} className="wb-wire" style={sc(4.55 + i * 0.05, 0.3)} />
           ))}
-        </span>
-      </div>
-      <span className="label font" style={{ left: 40, top: 112 }}>
-        Display · 50/54
-      </span>
-      <span className="label wbar" style={{ left: 40, top: 266, width: 400 }}>
-        <em>400</em>
-      </span>
-      <div className="box body" style={{ left: 40, top: 290, width: 320, height: 54, ...sc(2.45, 0.08), ...dv(-90, 60) }}>
-        <span className="bars" style={sc(3.45, 0.2)}>
-          <s style={{ width: "92%" }} />
-          <s style={{ width: "60%" }} />
-        </span>
-        <span className="t">
-          <T text={WEB.body} a={3.5} b={3.95} />
-        </span>
-      </div>
-      <div className="box btn2" style={{ left: 226, top: 370, width: 150, height: 52, ...sc(2.64, 0.06), ...dv(60, 80) }}>
-        <span className="t">
-          <T text={WEB.second} a={3.62} b={3.74} />
-        </span>
-      </div>
-      <span className="label hbar" style={{ left: 22, top: 370, height: 52 }}>
-        <em>52</em>
-      </span>
-      <span className="label vbar" style={{ left: 850, top: 120, height: 300 }}>
-        <em>300</em>
-      </span>
-      {/* code types itself, then turns see-through and fades */}
-      <div className="code">
-        <p className="code__bar">
-          <b />
-          <b />
-          <b /> index.html
-        </p>
-        {CODE.map((line, li) => (
-          <p key={li} className="code__ln">
-            <span>{li + 1}</span>
-            <code>
-              {line.map(([k, txt], si) => {
-                const a = CODE_A + (c0 / CODE_LEN) * span;
-                c0 += txt.length;
-                const b = CODE_A + (c0 / CODE_LEN) * span;
-                return <T key={si} text={txt} a={a} b={b} className={k} />;
-              })}
-            </code>
-          </p>
+          {WIRES.map((d, i) => (
+            <path key={"p" + i} d={d} pathLength={1} className="wb-pulse" style={{ animationDelay: `${(i * 0.37) % 1.6}s` }} />
+          ))}
+        </svg>
+        {NODES.map(([x, y, i]) => (
+          <span key={i} className="wb-node A" style={{ left: x, top: y, ...sc(4.7 + i * 0.03, 0.15) }}>
+            <i />
+            <i />
+            <i />
+          </span>
         ))}
+        <span className="wb-tile A" style={{ left: 150, top: 182, ...sc(5.12, 0.18) }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16" />
+          </svg>
+        </span>
+        <span className="wb-tile A" style={{ left: 612, top: 182, ...sc(5.16, 0.18) }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4v16M5 8l14 8M19 8L5 16" />
+          </svg>
+        </span>
+
+        {/* nav */}
+        <span className="wb-logo A" style={sc(4.5, 0.2)}>
+          <i>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 18L18 6M8 6h10v10" />
+            </svg>
+          </i>
+          {S.brand}
+          <em>.</em>
+          <u>
+            <s />
+            <s />
+          </u>
+        </span>
+        <span className="wb-nb wb-dark A" style={{ left: 660, top: 14, width: 58, ...sc(4.55, 0.2) }}>
+          {S.login}
+        </span>
+        <span className="wb-nb A" style={{ left: 724, top: 14, width: 60, ...sc(4.58, 0.2) }}>
+          {S.signup}
+        </span>
+
+        {/* hero text: outlines first, then filled */}
+        <p className="wb-eyebrow A">
+          <T text={S.eyebrow} a={3.85} b={3.97} />
+        </p>
+        <h4 className="wb-h A">
+          <span className="wb-hl" style={sc(3.05, 0.25)}>
+            {S.headline[0]}
+          </span>
+          <span className="wb-hl" style={sc(3.3, 0.3)}>
+            {S.headline[1]} <em>{S.headline[2]}</em>
+          </span>
+        </h4>
+        <p className="wb-sub A">
+          <T text={S.sub} a={3.6} b={3.85} />
+        </p>
+        <span className="wb-btn wb-dark A" style={{ left: 296, top: 206, ...sc(4.55, 0.2) }}>
+          {S.primary}
+        </span>
+        <span className="wb-btn A" style={{ left: 404, top: 206, ...sc(4.6, 0.2) }}>
+          {S.secondary}
+        </span>
+
+        {/* the details */}
+        <span className="wb-globe A" style={sc(5.3, 0.2)}>
+          <svg viewBox="0 0 60 60" aria-hidden="true">
+            <circle cx="30" cy="30" r="26" />
+            <ellipse cx="30" cy="30" rx="12" ry="26" />
+            <path d="M4 30h52M9 17h42M9 43h42" />
+          </svg>
+          <i style={{ left: 14, top: 20 }} />
+          <i style={{ left: 38, top: 14 }} />
+          <i style={{ left: 44, top: 38 }} />
+        </span>
+        <span className="wb-card A" style={sc(5.35, 0.2)}>
+          <i />
+          <i />
+          <svg viewBox="0 0 60 22" aria-hidden="true">
+            <path d="M0 20L12 14L22 17L34 8L46 11L60 2V22H0Z" />
+          </svg>
+          <b>♥</b>
+        </span>
+        <span className="wb-phone A" style={sc(5.05, 0.4)}>
+          <span className="wb-screen">
+            <i className="wb-notch" />
+            <span className="wb-msg" />
+            <svg className="wb-chart" viewBox="0 0 80 50" aria-hidden="true">
+              <path d="M2 46V30M16 46V24M30 46V32M44 46V18M58 46V22M72 46V8" className="wb-cols" />
+              <path d="M2 40L16 30L30 34L44 20L58 24L76 6" pathLength={1} className="wb-line" />
+              <path d="M70 5L77 5L76 12" className="wb-arrow" />
+            </svg>
+            <span className="wb-row" />
+            <span className="wb-row" />
+          </span>
+        </span>
+        {S.chips.map((c, i) => (
+          <span key={c} className={"wb-chip A wb-chip" + i} style={sc(5.45 + i * 0.08, 0.15)}>
+            <span>
+              {i === 0 && (
+                <>
+                  +<b className="wb-num wb-n3" />
+                  {"%\u00a0" + c}
+                </>
+              )}
+              {i > 0 && (
+                <>
+                  <i />
+                  {c}
+                </>
+              )}
+            </span>
+          </span>
+        ))}
+        {S.stats.map(([label, unit], i) => (
+          <span key={label} className="wb-stat A" style={{ left: 488 + i * 156, ...sc(5.62 + i * 0.1, 0.25) }}>
+            <small>{label}</small>
+            <span className="wb-val">
+              <b className={"wb-num wb-n" + (i + 1)} />
+              {unit}
+            </span>
+            <small className="wb-up">▲ {i ? "9.5" : "18.5"}% from last month</small>
+            <svg className="wb-donut" viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="12" />
+              <circle cx="16" cy="16" r="12" pathLength={100} className={"wb-arc wb-arc" + i} />
+            </svg>
+          </span>
+        ))}
+        <div className="wb-info A" style={sc(5.2, 0.35)}>
+          <small>☆ /Info/</small>
+          <p>
+            {S.info[0]} <em>{S.info[1]}</em>
+            {S.info[2]} <em>{S.info[3]}</em>
+            {S.info[4]}
+          </p>
+        </div>
+
+        {/* the sketch on top: drawn by the pointer, washed away when colour arrives */}
+        <svg className="wb-sketch A" viewBox="0 0 800 466" aria-hidden="true">
+          {WIRES.map((d, i) => (
+            <path key={"w" + i} d={d} pathLength={1} style={sc(1.45 + i * 0.08, 0.14)} />
+          ))}
+          {NODES.map(([x, y, i]) => (
+            <path key={"n" + i} d={wob(x, y, 28, 18, 40 + i)} pathLength={1} style={sc(1.9 + i * 0.02, 0.06)} />
+          ))}
+          {boxes.map(([x, y, w, h, a], i) => (
+            <path key={"b" + i} d={wob(x, y, w, h, i + 2)} pathLength={1} style={sc(a, 0.07)} />
+          ))}
+          {/* the phone, the stats and the left card get crossed out: "a picture goes here" */}
+          {[[352, 262, 96, 210, 2.6], [488, 372, 146, 86, 2.96], [644, 372, 146, 86, 2.99], [168, 284, 82, 54, 2.8]].map(([x, y, w, h, a], i) => (
+            <path key={"x" + i} d={wl(x, y, x + w, y + h, 60 + i) + wl(x + w, y, x, y + h, 70 + i).replace("M", "M")} pathLength={1} style={sc(a, 0.08)} />
+          ))}
+          <path d="M262 292a30 30 0 1 0 60 0a30 30 0 1 0 -60 0" pathLength={1} style={sc(2.72, 0.05)} />
+          {lines.map(([x1, y1, x2, y2, a], i) => (
+            <path key={"l" + i} d={wl(x1, y1, x2, y2, i + 30)} pathLength={1} className={i < 3 ? "thick" : ""} style={sc(a, 0.08)} />
+          ))}
+        </svg>
       </div>
-      {/* 7. the real site pulls down over the demo */}
-      <Shot src={WEB.shot} className="web-shot" a={6.25} d={0.35} />
-    </>
+    </div>
   );
 }
 
@@ -701,11 +827,7 @@ function FlyerScene() {
 const BARS = [90, 120, 70, 150, 110, 180, 60]; // bookings per day this week; the 6th is today
 function SystemScene() {
   const S = SYSTEM;
-  const ents: [string, string[], number, number, number][] = [
-    ["Customers", ["name", "phone", "visits"], 110, 150, 1.0],
-    ["Bookings", ["date · time", "service", "status"], 345, 250, 1.15],
-    ["Staff", ["name", "role", "hours"], 580, 150, 1.3],
-  ];
+  const ents: [string, string[], number, number, number][] = S.map.map(([n, f], i) => [n, f, [110, 345, 580][i], [150, 250, 150][i], 1.0 + i * 0.15]);
   return (
     <>
       {/* 2. the map: what connects to what */}
@@ -772,7 +894,7 @@ function SystemScene() {
         ))}
         <div className="box sy-chart" style={{ left: 250, top: 210, width: 260, height: 270, ...sc(2.61, 0.06) }}>
           <span className="t">
-            <T text="Bookings this week" a={3.5} b={3.56} />
+            <T text={S.chart} a={3.5} b={3.56} />
           </span>
         </div>
         {BARS.map((h, i) => (
@@ -816,27 +938,154 @@ function SystemScene() {
           <i />
           {S.toast}
         </div>
-        {/* 7. the real system pulls down over the demo */}
-        <Shot src={S.shot} className="sy-shot" a={6.05} d={0.35} />
       </div>
-      {/* 7. live, if the screenshot can't load: on the phone too */}
-      <div className="sy-phone" style={{ ...sc(6.22, 0.16), ...dv(80, 40) }}>
-        <div className="sy-screen">
-          <small>Today</small>
-          <b>{S.stats[0][1]} bookings</b>
-          {S.rows.slice(0, 3).map(([t, n]) => (
-            <span key={t}>
-              <em>{t}</em> {n}
-            </span>
-          ))}
-          <span className="is-new">
-            <em>{S.newRow[0]}</em> {S.newRow[1]}
-          </span>
+      {/* 7. the dashboard peels away: the client's site underneath */}
+      <SysSite />
+    </>
+  );
+}
+
+/* "Live." for the system: the dashboard peels away like a page and underneath is the client's own website,
+   drawn in isometric, running the same deliveries. It scrolls itself and every section builds as it arrives. */
+const IX = 190, IY = 70; // where the iso scene sits in the hero
+const ip = (x: number, y: number, z: number) => `${f1(IX + (x - y) * 0.866)},${f1(IY + (x + y) * 0.5 - z)}`;
+/* an isometric box: top, left and right faces */
+function IsoBox({ x, y, z = 0, w, d, h, c = ["#dfe8fb", "#a9c1f2", "#7f9fe6"], i = 0 }: { x: number; y: number; z?: number; w: number; d: number; h: number; c?: string[]; i?: number }) {
+  const top = [ip(x, y, z + h), ip(x + w, y, z + h), ip(x + w, y + d, z + h), ip(x, y + d, z + h)].join(" ");
+  const left = [ip(x, y + d, z), ip(x + w, y + d, z), ip(x + w, y + d, z + h), ip(x, y + d, z + h)].join(" ");
+  const right = [ip(x + w, y, z), ip(x + w, y + d, z), ip(x + w, y + d, z + h), ip(x + w, y, z + h)].join(" ");
+  return (
+    <g className="sx-pop" style={{ animationDelay: `${i * 0.07}s` }}>
+      <polygon points={left} fill={c[1]} />
+      <polygon points={right} fill={c[2]} />
+      <polygon points={top} fill={c[0]} />
+    </g>
+  );
+}
+const PARCEL = ["#ffe08a", "#f6c343", "#d9a21f"];
+const WHITE = ["#ffffff", "#e4ebf8", "#c6d3ee"];
+function SysSite() {
+  const L = SYSTEM.site;
+  return (
+    <>
+      <div className="sx" aria-hidden="true" style={sc(6.05, 0.4)}>
+        <div className="sx-scroll">
+          {/* 1. hero */}
+          <section className="sx-hero">
+            <nav className="sx-nav">
+              <b>
+                {L.brand}
+                <em>.</em>
+              </b>
+              <span>{L.nav.join("   ")}</span>
+              <i>{L.navCta}</i>
+            </nav>
+            <small className="sx-eyebrow">{L.eyebrow}</small>
+            <h4 className="sx-h">
+              {L.headline[0]}
+              <br />
+              {L.headline[1]}
+            </h4>
+            <p className="sx-sub">{L.sub}</p>
+            <span className="sx-btn">{L.cta}</span>
+            <span className="sx-btn sx-ghost">{L.cta2}</span>
+            <svg className="sx-iso" viewBox="0 0 400 330">
+              <polygon points={[ip(-40, -30, 0), ip(230, -30, 0), ip(230, 230, 0), ip(-40, 230, 0)].join(" ")} fill="#edf2fc" />
+              {/* the warehouse, its shutter, the parcels going in */}
+              <IsoBox x={90} y={-10} w={120} d={90} h={78} c={WHITE} i={0} />
+              <polygon points={[ip(120, 80, 6), ip(180, 80, 6), ip(180, 80, 52), ip(120, 80, 52)].join(" ")} fill="#5b7fd8" className="sx-pop" />
+              {[14, 24, 34, 44].map((z) => (
+                <polyline key={z} points={[ip(120, 80, z), ip(180, 80, z)].join(" ")} stroke="#86a3e8" strokeWidth="1.2" className="sx-pop" />
+              ))}
+              {/* the truck */}
+              <g className="sx-truck">
+                <IsoBox x={0} y={130} w={86} d={36} h={44} c={["#cfdcf8", "#7f9fe6", "#5c80d9"]} i={2} />
+                <IsoBox x={86} y={132} w={28} d={32} h={30} c={["#e8eefb", "#a9c1f2", "#7f9fe6"]} i={3} />
+                <polygon points={[ip(108, 134, 18), ip(114, 134, 18), ip(114, 162, 18), ip(108, 162, 18)].join(" ")} fill="#2b3f80" />
+                {[[16, 166], [70, 166], [100, 166]].map(([x, y], k) => {
+                  const [cx, cy] = ip(x, y, 0).split(",").map(Number);
+                  return <ellipse key={k} cx={cx} cy={cy - 4} rx="7" ry="5" fill="#1d2b55" />;
+                })}
+              </g>
+              {/* parcels */}
+              <IsoBox x={140} y={110} w={22} d={22} h={18} c={PARCEL} i={4} />
+              <IsoBox x={164} y={112} w={18} d={18} h={14} c={PARCEL} i={5} />
+              <IsoBox x={146} y={114} z={18} w={16} d={16} h={14} c={PARCEL} i={6} />
+              <IsoBox x={30} y={60} w={20} d={20} h={16} c={PARCEL} i={7} />
+              <IsoBox x={30} y={60} z={16} w={20} d={20} h={16} c={PARCEL} i={8} />
+              {/* a drone carrying one */}
+              <g className="sx-drone">
+                <IsoBox x={190} y={40} z={150} w={16} d={16} h={12} c={PARCEL} i={9} />
+                <IsoBox x={186} y={36} z={168} w={24} d={24} h={6} c={["#4b6ad4", "#2b3f80", "#1d2b55"]} i={10} />
+                {[[174, 24], [222, 24], [174, 72], [222, 72]].map(([x, y], k) => {
+                  const [cx, cy] = ip(x, y, 176).split(",").map(Number);
+                  return <ellipse key={k} className="sx-rotor" cx={cx} cy={cy} rx="12" ry="4" />;
+                })}
+              </g>
+            </svg>
+            <div className="sx-logos">
+              {L.logos.map((n) => (
+                <span key={n}>◆ {n}</span>
+              ))}
+            </div>
+          </section>
+
+          {/* 2. services: cards rise like bars on a chart */}
+          <section className="sx-band">
+            <h5>{L.servicesTitle}</h5>
+            {L.services.map((s, i) => (
+              <span key={s} className="sx-card" style={{ left: 30 + i * 168, animationDelay: `${i * 0.12}s` }}>
+                <svg viewBox="130 20 150 140">
+                  <g>
+                    {i === 0 && <IsoBox x={20} y={40} w={70} d={30} h={36} c={["#cfdcf8", "#7f9fe6", "#5c80d9"]} />}
+                    {i === 1 && <IsoBox x={10} y={30} w={100} d={40} h={20} c={WHITE} />}
+                    {i === 1 && <IsoBox x={30} y={40} z={20} w={30} d={20} h={18} c={PARCEL} />}
+                    {i === 2 && <IsoBox x={20} y={50} w={90} d={16} h={14} c={["#e8eefb", "#a9c1f2", "#7f9fe6"]} />}
+                    {i === 2 && <IsoBox x={50} y={20} z={10} w={20} d={76} h={4} c={["#e8eefb", "#a9c1f2", "#7f9fe6"]} />}
+                    {i === 3 && <IsoBox x={40} y={40} z={20} w={30} d={30} h={8} c={["#4b6ad4", "#2b3f80", "#1d2b55"]} />}
+                    {i === 3 && <IsoBox x={46} y={46} w={18} d={18} h={14} c={PARCEL} />}
+                  </g>
+                </svg>
+                <b>{s}</b>
+                <i>↗</i>
+              </span>
+            ))}
+          </section>
+
+          {/* 3. live tracking: the same delivery as on the dashboard */}
+          <section className="sx-track">
+            <small className="sx-eyebrow">{L.trackEyebrow}</small>
+            <h5>{L.trackTitle}</h5>
+            <p className="sx-sub">{L.trackText}</p>
+            <div className="sx-map">
+              <svg viewBox="0 0 330 250">
+                {Array.from({ length: 9 }, (_, k) => (
+                  <path key={"h" + k} d={`M0 ${k * 30}H330`} />
+                ))}
+                {Array.from({ length: 12 }, (_, k) => (
+                  <path key={"v" + k} d={`M${k * 30} 0V250`} />
+                ))}
+                <path className="sx-route" d={SX_ROUTE} pathLength={1} />
+              </svg>
+              <i className="sx-pin" style={{ left: 30, top: 200 }} />
+              <i className="sx-pin is-end" style={{ left: 290, top: 50 }} />
+              <span className="sx-van" />
+              <span className="sx-eta">
+                <em />
+                {L.eta}
+              </span>
+            </div>
+          </section>
         </div>
+      </div>
+      {/* the curl: the page folding back along a diagonal */}
+      <div className="sx-curlbox" aria-hidden="true" style={sc(6.05, 0.4)}>
+        <span className="sx-fold" />
       </div>
     </>
   );
 }
+const SX_ROUTE = "M30 200C80 200 70 140 130 140S180 90 220 90S260 50 290 50";
 
 /* ---------------- video ---------------- */
 /* the footage: a city at night, drawn. crop picks which part of it a shot shows (x, y, zoom) */
@@ -925,7 +1174,7 @@ function VideoScene() {
           <div className="vd-pan">
             <NightShot className="vd-raw" />
           </div>
-          {/* 5. the grade wipes across, before -> after */}
+          {/* 5. the grade wipes across, before → after */}
           <div className="vd-graded" style={sc(4.4, 0.4)}>
             <div className="vd-pan">
               <NightShot />
@@ -1213,12 +1462,9 @@ export default function ProcessBuild({ build = "web", tabs = true, onCta }: { bu
               height: H,
               transform: `translate(-50%,-50%) scale(${scale})`,
               ["--s" as any]: scale,
-              ["--tx" as any]: key === "web" ? "315px" : "0px",
-              ["--ty" as any]: key === "web" ? "-126px" : "0px",
             }}
           >
             {/* the page of the demo site: always light, even when the rest of the site is in dark mode */}
-            {key === "web" && <div className="sheet" style={sc(1.78, 0.2)} />}
 
             {/* 1. guides draw outwards, crosshairs, the point that opens the chat */}
             {[96, 150, 330, 422].map((y, i) => (
@@ -1242,7 +1488,7 @@ export default function ProcessBuild({ build = "web", tabs = true, onCta }: { bu
             <span className="point" style={{ left: 240, top: 330, ...sc(0.08, 0.22) }} />
 
             {/* everything that belongs to the chosen build; re-mounts (and fades in) when the tab changes */}
-            <div className="scene" key={key} style={{ ["--logo-c" as any]: LOGO.colour } as React.CSSProperties}>
+            <div className="scene" key={key} style={{ ["--logo-c" as any]: LOGO.colour} as React.CSSProperties}>
               <div className="chat ask" style={{ left: 240, top: 262, ...sc(0.08, 0.22) }}>
                 <small>Client</small>
                 <T text={scene.ask} a={0.24} b={0.5} />
@@ -1258,7 +1504,7 @@ export default function ProcessBuild({ build = "web", tabs = true, onCta }: { bu
               {key === "system" && <SystemScene />}
               {key === "video" && <VideoScene />}
               </ShotCtx.Provider>
-              {key === "web" ? null : <span className="endcard" />}
+              <span className="endcard" />
             </div>
 
             {/* colour swatches */}
@@ -1285,41 +1531,21 @@ export default function ProcessBuild({ build = "web", tabs = true, onCta }: { bu
                 <span>{NOTE}</span>
               </span>
             </span>
-            {key === "web" ? (
-              <button
-                key="web-btn"
-                type="button"
-                className="box btn1"
-                style={{ left: 40, top: 370, width: 170, height: 52, ...sc(2.56, 0.06) }}
-                tabIndex={step === N - 1 || reduced ? 0 : -1}
-                onClick={cta}
-              >
-                <span className="t">
-                  <T text={CTA} a={3.55} b={3.68} />
-                </span>
-                <span className="go">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M7 17L17 7M9 7h8v8" />
-                  </svg>
-                </span>
-              </button>
-            ) : (
-              <button
-                key="solo-btn"
-                type="button"
-                className="btn1 solo"
-                style={{ left: 355, top: 244, width: 170, height: 52 }}
-                tabIndex={step === N - 1 || reduced ? 0 : -1}
-                onClick={cta}
-              >
-                <span className="t">{CTA}</span>
-                <span className="go">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M7 17L17 7M9 7h8v8" />
-                  </svg>
-                </span>
-              </button>
-            )}
+            <button
+              key="solo-btn"
+              type="button"
+              className="btn1 solo"
+              style={{ left: 355, top: 244, width: 170, height: 52 }}
+              tabIndex={step === N - 1 || reduced ? 0 : -1}
+              onClick={cta}
+            >
+              <span className="t">{CTA}</span>
+              <span className="go">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 17L17 7M9 7h8v8" />
+                </svg>
+              </span>
+            </button>
 
             {/* the pointer that builds it all */}
             <span ref={curRef} className="cursor" style={{ opacity: 0, ["--carry" as any]: CARRY_COLOUR[key] } as React.CSSProperties}>
@@ -1372,8 +1598,7 @@ const CSS = `
   --pb-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --pb-hand:"Caveat","Segoe Print","Bradley Hand",cursive;
   --pb-poster:"Barlow Condensed","Arial Narrow",sans-serif;
-  --lns-display:"LNS Numerals", "Blackburn", system-ui, sans-serif;
-  --lns-body:"LNS Numerals", Inter, system-ui, -apple-system, sans-serif;
+  --lns-display:inherit;--lns-body:inherit;
   --e:cubic-bezier(.22,.61,.36,1);
   position:relative;color:var(--pb-ink);font-family:var(--lns-body);
 }
@@ -1489,7 +1714,7 @@ const CSS = `
 /* the red dot in the wireframe button grows into the arrow circle when colour arrives */
 .btn1 .go::before{content:"";position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--pb-red);
   transform:scale(calc(.2 + .8 * var(--fill)))}
-.btn1 .go svg{position:relative;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:var(--fill);color:#fff}
+.btn1 .go svg{position:relative;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:var(--fill);color:var(--site-ink)}
 /* image: the X draws in, then the artwork wipes down over it */
 .img{overflow:hidden;border-radius:6px}
 .img .x,.fl-img .x{inset:0;width:100%;height:100%;fill:none;stroke:rgba(40,39,42,.5);stroke-width:1;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--k));
@@ -1632,6 +1857,211 @@ const CSS = `
 /* once the screenshot covers it, the demo underneath is put away, so nothing ghosts through when it fades */
 .has-shot.shot-in.is-web .scene > :not(.web-shot):not(.frame),.has-shot.shot-in .sy-app > :not(.sy-shot){visibility:hidden}
 
+
+/* ================= WEBSITE: sketch → real site → alive ================= */
+@property --wbn{syntax:"<integer>";initial-value:0;inherits:true}
+.lns-pb__stage .wb,.lns-pb__stage .wb *{position:static}
+.lns-pb__stage .wb .A,.lns-pb__stage .wb{position:absolute}
+.wb{left:40px;top:44px;width:800px;height:466px;--navy:#0f1f4d;--sky:#dbe7f8;--blue:#3654d6;--wb-ink:#16213f;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--wb-ink);
+  transform-origin:0 0;transform:scale(var(--k)) scale(calc(1 - var(--e1) * .08));opacity:calc(min(1, var(--k) * 3) * (1 - var(--e1)))}
+.wb-tag{left:50%;top:-34px;transform:translateX(-50%) scale(var(--k));display:grid;opacity:var(--k)}
+.wb-tag b{grid-area:1 / 1;padding:5px 12px;border-radius:6px;background:#111;color:#fff;font:600 12px/1 inherit;text-align:center}
+.wb-before{opacity:calc(1 - clamp(0, calc((var(--q) - 4.3) / .1), 1))}
+.wb-after{opacity:clamp(0, calc((var(--q) - 4.3) / .1), 1);background:var(--blue)!important}
+.wb-page{inset:0;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 30px 60px -30px rgba(40,39,42,.45),0 0 0 1px rgba(40,39,42,.1)}
+.wb-bg{inset:0;background:radial-gradient(ellipse at 50% 70%,#eef4fd,#dbe7f8 55%,#c9d9f1);
+  clip-path:circle(calc(var(--k) * 1000px) at 400px 260px)}
+
+/* the hand-drawn wireframe */
+.wb-sketch{inset:0;width:800px;height:466px;fill:none;stroke:#28272a;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;
+  opacity:calc(1 - clamp(0, calc((var(--q) - 4.3) / .35), 1))}
+.wb-sketch path{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--k))}
+.wb-sketch .thick{stroke-width:7;stroke:rgba(40,39,42,.16)}
+
+/* wiring + tiles (finished) */
+.wb-wires{inset:0;width:800px;height:466px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wb-wire{stroke:#a9bcdc;stroke-width:1.4;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--k))}
+.wb-pulse{stroke:var(--blue);stroke-width:2.6;stroke-dasharray:.07 .93;stroke-dashoffset:1;opacity:0}
+.wb-node{width:28px;height:18px;border-radius:6px;background:#e3ecf9;box-shadow:inset 0 0 0 1px #b9cae6,0 4px 8px -4px rgba(15,31,77,.25);
+  display:flex!important;align-items:center;justify-content:center;gap:3px;opacity:var(--k);transform:scale(calc(.6 + .4 * var(--k)))}
+.wb-node i{display:block;width:3px;height:3px;border-radius:50%;background:#7f95bf}
+.wb-tile{width:38px;height:38px;border-radius:10px;background:#e6eefa;box-shadow:inset 0 0 0 1px #c3d2ea,0 10px 18px -8px rgba(15,31,77,.35);
+  display:grid!important;place-items:center;opacity:var(--k);transform:scale(calc(.5 + .5 * var(--k)))}
+.wb-tile svg{width:20px;height:20px;fill:none;stroke:var(--navy);stroke-width:1.6;stroke-linecap:round}
+
+/* nav */
+.wb-logo{left:16px;top:14px;width:118px;height:30px;border-radius:8px;background:#e3ecf9;display:flex!important;align-items:center;gap:6px;padding-left:5px;
+  font-size:14px;font-weight:600;opacity:var(--k)}
+.wb-logo i{display:grid;place-items:center;width:20px;height:20px;border-radius:5px;background:var(--navy)}
+.wb-logo i svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.wb-logo em{color:var(--blue);margin-left:-6px}
+.wb-logo u{position:absolute!important;right:4px;top:2px;width:26px;height:26px;border-radius:6px;background:var(--navy);display:grid;place-content:center;gap:4px}
+.wb-logo s{display:block;width:12px;height:1.5px;background:#fff}
+.wb-nb,.wb-btn{height:28px;border-radius:4px;background:#fff;display:grid!important;place-items:center;font-size:10.5px;font-weight:500;
+  box-shadow:0 4px 10px -6px rgba(15,31,77,.35);opacity:var(--k)}
+.wb-btn{width:100px;height:30px;font-size:11px}
+.wb-dark{background:var(--navy);color:#fff}
+.at6 .wb-btn.wb-dark,.at7 .wb-btn.wb-dark{animation:wbRing 2.2s ease-out infinite}
+@keyframes wbRing{0%{box-shadow:0 0 0 0 rgba(54,84,214,.45)}70%,100%{box-shadow:0 0 0 10px rgba(54,84,214,0)}}
+
+/* hero text */
+.wb-eyebrow{left:0;right:0;top:44px;text-align:center;font-size:11px;font-weight:500;color:#3a4766}
+.wb-h{left:0;right:0;top:62px;margin:0;text-align:center;font-weight:500;font-size:46px;line-height:48px;letter-spacing:-.025em;
+  --fill:clamp(0, calc((var(--q) - 4.45) / .25), 1)}
+.wb-hl{display:block!important;width:max-content;margin:0 auto;color:rgb(22 33 63 / calc(var(--fill)));-webkit-text-stroke:calc(1px - var(--fill) * 1px) #16213f;
+  clip-path:inset(-6px calc((1 - var(--k)) * 100%) -10px -6px)}
+.wb-hl em{font-style:normal;color:rgb(74 106 168 / calc(var(--fill)))}
+.wb-sub{left:250px;width:300px;top:156px;text-align:center;font-size:12px;line-height:17px;color:#25304f}
+
+/* details */
+.wb-globe{left:262px;top:262px;width:60px;height:60px;opacity:var(--k);transform:scale(calc(.6 + .4 * var(--k)))}
+.wb-globe svg{width:60px;height:60px;fill:none;stroke:#5b74a8;stroke-width:1;stroke-dasharray:2 2}
+.wb-globe i{position:absolute!important;width:7px;height:7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px rgba(54,84,214,.2)}
+.wb-card{left:168px;top:284px;width:82px;height:54px;border-radius:8px;background:linear-gradient(135deg,#3f63e8,#2342c0);padding:8px;
+  box-shadow:0 14px 24px -12px rgba(35,66,192,.7);opacity:var(--k);transform:translateY(calc((1 - var(--k)) * 20px))}
+.wb-card i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.7);width:44px;margin-bottom:4px}
+.wb-card i+i{width:30px}
+.wb-card svg{position:absolute!important;left:8px;right:8px;bottom:6px;width:66px;height:20px;fill:rgba(255,255,255,.55)}
+.wb-card b{position:absolute!important;left:58px;bottom:-9px;width:18px;height:18px;border-radius:5px;background:var(--blue);color:#fff;font-size:10px;display:grid;place-items:center}
+.wb-phone{left:352px;top:262px;width:96px;height:210px;border-radius:18px;padding:5px;
+  background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(160,190,250,.5));box-shadow:0 0 0 1px rgba(255,255,255,.8),0 30px 50px -20px rgba(35,66,192,.6),0 0 60px rgba(84,124,255,.35);
+  transform:translateY(calc((1 - var(--k)) * 240px)) rotate(calc(-9deg + var(--k) * 3deg));opacity:min(1, calc(var(--k) * 3))}
+.wb-screen{display:block;height:100%;border-radius:14px;background:linear-gradient(180deg,#5d86ff,#2c4fd8);overflow:hidden;position:relative!important;padding:16px 8px 0}
+.wb-notch{position:absolute!important;left:50%;top:5px;width:26px;height:6px;margin-left:-13px;border-radius:4px;background:rgba(10,20,60,.6)}
+.wb-msg{display:block;height:16px;border-radius:5px;background:rgba(255,255,255,.35);margin-bottom:6px}
+.wb-chart{display:block;width:80px;height:50px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wb-cols{stroke:rgba(255,255,255,.3);stroke-width:7}
+.wb-line{stroke:#fff;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:0}
+.wb-arrow{stroke:#fff;stroke-width:2}
+.wb-row{display:block;height:18px;border-radius:6px;background:rgba(255,255,255,.22);margin-top:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.wb-chip{left:470px;top:268px;opacity:var(--k);transform:scale(calc(.6 + .4 * var(--k)));transform-origin:0 50%}
+.wb-chip > span{display:inline-flex!important;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:999px;background:var(--blue);color:#fff;
+  font-size:11px;font-weight:500;white-space:nowrap;box-shadow:0 8px 16px -8px rgba(54,84,214,.8)}
+.wb-chip1{left:476px;top:300px}
+.wb-chip1 > span{background:var(--navy)}
+.wb-chip0 > span{gap:0}
+.wb-chip2{left:460px;top:334px}
+.wb-chip2 > span{background:#e3ecf9;color:var(--navy);height:26px}
+.wb-chip i{display:block;width:12px;height:12px;border-radius:50%;border:1.5px solid currentColor;opacity:.8}
+.wb-stat{top:372px;width:146px;height:86px;border-radius:8px;background:var(--navy);color:#fff;padding:9px 10px;
+  opacity:var(--k);transform:translateY(calc((1 - var(--k)) * 40px));box-shadow:0 18px 30px -16px rgba(15,31,77,.7)}
+.wb-stat small{display:block;font-size:8px;opacity:.8}
+.wb-val{display:block;font-size:19px;font-weight:500;margin:6px 0 4px;letter-spacing:-.01em}
+.wb-up{display:inline-block!important;padding:2px 4px;border-radius:3px;background:rgba(84,124,255,.35);font-size:7px!important}
+.wb-donut{position:absolute!important;right:8px;bottom:8px;width:30px;height:30px;transform:rotate(-90deg);fill:none;stroke-width:5}
+.wb-donut circle{stroke:rgba(255,255,255,.18)}
+.wb-donut .wb-arc{stroke:#8fb0ff;stroke-dasharray:72 100}
+.wb-donut .wb-arc1{stroke-dasharray:58 100}
+.wb-info{left:24px;top:356px;width:310px;clip-path:inset(0 0 calc((1 - var(--k)) * 100%) 0)}
+.wb-info small{display:block;font-size:9px;color:#5b6787;margin-bottom:6px}
+.wb-info p{font-size:14.5px;line-height:18px;letter-spacing:-.01em;color:var(--wb-ink)}
+.wb-info em{font-style:italic;color:#4a6aa8}
+
+/* the numbers (CSS counters, so they can count up) */
+.wb-num::after{counter-reset:wbn var(--wbn);content:counter(wbn)}
+.wb-n1{--wbn:678}
+.wb-n2{--wbn:15}
+.wb-n3{--wbn:340}
+
+/* 7. Live: the page runs on its own */
+.ge6 .wb-pulse{animation:wbPulse 2.6s linear infinite}
+@keyframes wbPulse{0%{stroke-dashoffset:1;opacity:0}10%{opacity:1}85%{opacity:1}100%{stroke-dashoffset:-.07;opacity:0}}
+.ge6 .wb-n1{animation:wbN1 1.6s cubic-bezier(.2,.7,.2,1) both}
+.ge6 .wb-n2{animation:wbN2 1.6s cubic-bezier(.2,.7,.2,1) .15s both}
+.ge6 .wb-n3{animation:wbN3 1.4s cubic-bezier(.2,.7,.2,1) both}
+@keyframes wbN1{from{--wbn:0}to{--wbn:678}}
+@keyframes wbN2{from{--wbn:0}to{--wbn:15}}
+@keyframes wbN3{from{--wbn:0}to{--wbn:340}}
+.ge6 .wb-arc{animation:wbArc 1.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes wbArc{from{stroke-dasharray:0 100}}
+.ge6 .wb-line{animation:wbLine 1.5s ease-out both, wbLine 1.5s ease-out 4s infinite}
+@keyframes wbLine{from{stroke-dashoffset:1}}
+.ge6 .wb-phone{animation:wbGlow 3s ease-in-out infinite}
+@keyframes wbGlow{50%{box-shadow:0 0 0 1px rgba(255,255,255,.8),0 30px 50px -20px rgba(35,66,192,.6),0 0 90px rgba(84,124,255,.6)}}
+.ge6 .wb-chip > span{animation:wbFloat 3.2s ease-in-out infinite alternate}
+.ge6 .wb-chip1 > span{animation-delay:-1.1s}
+.ge6 .wb-chip2 > span{animation-delay:-2.2s}
+@keyframes wbFloat{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+.ge6 .wb-globe svg{animation:wbSpin 24s linear infinite}
+@keyframes wbSpin{to{transform:rotate(360deg)}}
+.lns-pb.is-static .wb *{animation:none!important}
+
+
+/* ---- 7. Live: the dashboard peels off and the client's site runs underneath ---- */
+.lns-pb__stage .sx,.lns-pb__stage .sx *{position:static}
+.lns-pb__stage .sx .sx-a,.lns-pb__stage .sx{position:absolute}
+.sx,.sx-curlbox{left:80px;top:40px;width:720px;height:460px;border-radius:12px;overflow:hidden;--cd:calc(var(--k) * 1180px);opacity:calc(1 - var(--e1))}
+.sx{z-index:6;background:#f4f7fe;color:#17224a;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  clip-path:polygon(clamp(0px, calc(720px - var(--cd)), 720px) 0, 720px 0, 720px min(var(--cd), 460px),
+    clamp(0px, calc(1180px - var(--cd)), 720px) min(var(--cd), 460px), clamp(0px, calc(720px - var(--cd)), 720px) clamp(0px, calc(var(--cd) - 720px), 460px))}
+.sx-curlbox{z-index:7;pointer-events:none}
+.sx-fold{position:absolute;left:calc(720px - var(--cd) / 2 - 700px);top:calc(var(--cd) / 2 - 30px);width:1400px;height:60px;
+  transform:rotate(45deg) translateY(30px);background:linear-gradient(180deg,#fff 0%,#eef1f6 35%,#c9d0dd 100%);
+  box-shadow:0 18px 30px rgba(20,30,60,.35);opacity:calc(min(1, var(--k) * 12) * min(1, calc((1 - var(--k)) * 12)))}
+.sx-scroll{display:block;position:relative!important;width:720px}
+.sx section{display:block;position:relative!important;height:460px;overflow:hidden}
+.sx section > *{position:absolute!important}
+/* hero */
+.sx-nav{left:0;right:0;top:0;height:44px;display:flex!important;align-items:center;gap:24px;padding:0 22px;font-size:10px;color:#3a4670}
+.sx-nav b{font-size:16px;font-weight:700;color:#17224a}
+.sx-nav b em{color:#3d63d6;font-style:normal}
+.sx-nav span{flex:1;text-align:center;white-space:pre;word-spacing:6px}
+.sx-nav i{font-style:normal;padding:7px 12px;border-radius:4px;background:#17224a;color:#fff;font-weight:600}
+.sx-eyebrow{left:30px;top:96px;font-size:9.5px;color:#5b6a94}
+.sx-hero .sx-eyebrow{top:92px}
+.sx-h{left:30px;top:110px;margin:0;font-size:31px;line-height:34px;font-weight:600;letter-spacing:-.02em}
+.sx-sub{left:30px;top:190px;width:250px;font-size:10.5px;line-height:15px;color:#4b587e}
+.sx-btn{left:30px;top:242px;padding:9px 14px;border-radius:4px;background:#17224a;color:#fff;font-size:10px;font-weight:600}
+.sx-ghost{left:132px;background:none;color:#17224a;box-shadow:inset 0 0 0 1px #9aa7c8}
+.sx-iso{left:300px;top:70px;width:400px;height:330px;overflow:visible}
+.sx-iso .sx-pop,.sx-card .sx-pop{transform-box:fill-box;transform-origin:50% 100%}
+.sx-rotor{fill:rgba(43,63,128,.35)}
+.sx-logos{left:0;right:0;bottom:22px;display:flex!important;justify-content:center;gap:34px;font-size:10px;font-weight:600;color:#8a96b8}
+/* services band */
+.sx-band{background:#8fb1f6}
+.sx-band h5{left:30px;top:40px;margin:0;width:300px;font-size:22px;line-height:26px;font-weight:600;color:#10204f}
+.sx-card{top:140px;width:156px;height:250px;border-radius:8px;background:#fff;box-shadow:0 18px 30px -18px rgba(16,32,79,.6);transform-origin:50% 100%}
+.sx-card svg{position:absolute!important;left:10px;top:18px;width:136px;height:126px}
+.sx-card b{position:absolute!important;left:14px;bottom:20px;font-size:12px;font-weight:600}
+.sx-card i{position:absolute!important;right:12px;bottom:14px;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px #c3cde5;display:grid;place-items:center;font-style:normal;font-size:11px}
+/* tracking */
+.sx-track h5{left:30px;top:110px;margin:0;width:260px;font-size:24px;line-height:28px;font-weight:600}
+.sx-track .sx-sub{top:200px;width:230px}
+.sx-map{left:350px;top:90px;width:330px;height:250px;border-radius:10px;background:#e9effc;overflow:hidden;box-shadow:0 20px 40px -24px rgba(16,32,79,.6)}
+.sx-map svg{position:absolute!important;inset:0;width:330px;height:250px;fill:none;stroke:#d4def4;stroke-width:1}
+.sx-map .sx-route{stroke:#3d63d6;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}
+.sx-pin{position:absolute!important;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#17224a;box-shadow:0 0 0 4px rgba(23,34,74,.15)}
+.sx-pin.is-end{background:#ed1d04;box-shadow:0 0 0 4px rgba(237,29,4,.2)}
+.sx-van{position:absolute!important;left:0;top:0;width:16px;height:10px;border-radius:3px;background:#f6c343;box-shadow:0 0 0 2px #fff,0 4px 8px rgba(0,0,0,.25);
+  offset-path:path("M30 200C80 200 70 140 130 140S180 90 220 90S260 50 290 50");offset-distance:100%;offset-rotate:auto}
+.sx-eta{position:absolute!important;left:150px;top:20px;display:flex!important;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;background:#17224a;color:#fff;font-size:9.5px;white-space:nowrap;
+  box-shadow:0 10px 20px -10px rgba(0,0,0,.5)}
+.sx-eta em{display:block;width:7px;height:7px;border-radius:50%;background:#ed1d04}
+
+/* the loop: hold, scroll, build (14s, only once it's live) */
+.ge6 .sx-scroll{animation:sxScroll 14s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes sxScroll{0%,30%{transform:translateY(0)}38%,58%{transform:translateY(-460px)}66%,88%{transform:translateY(-920px)}95%,100%{transform:translateY(0)}}
+.ge6 .sx-pop{animation:sxPop 14s cubic-bezier(.3,1.4,.5,1) infinite both}
+@keyframes sxPop{0%{transform:scale(.2);opacity:0}4%,100%{transform:scale(1);opacity:1}}
+.ge6 .sx-truck{animation:sxTruck 14s cubic-bezier(.2,.7,.2,1) infinite both}
+@keyframes sxTruck{0%,2%{transform:translate(-120px,-70px);opacity:0}4%{opacity:1}10%,100%{transform:none;opacity:1}}
+.ge6 .sx-drone{animation:sxBob 2.2s ease-in-out infinite alternate}
+@keyframes sxBob{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
+.ge6 .sx-rotor{animation:sxRotor .18s linear infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes sxRotor{to{transform:scaleX(.4)}}
+.ge6 .sx-band h5{animation:sxFade 14s ease-out infinite both}
+@keyframes sxFade{0%,32%{opacity:0;transform:translateY(14px)}38%,100%{opacity:1;transform:none}}
+.ge6 .sx-card{animation:sxRise 14s cubic-bezier(.2,.8,.2,1) infinite both}
+@keyframes sxRise{0%,34%{transform:scaleY(0)}42%,100%{transform:scaleY(1)}}
+.ge6 .sx-route{animation:sxRoute 14s ease-out infinite both}
+@keyframes sxRoute{0%,64%{stroke-dashoffset:1}72%,100%{stroke-dashoffset:0}}
+.ge6 .sx-van{animation:sxVan 14s ease-in-out infinite both}
+@keyframes sxVan{0%,70%{offset-distance:0%}86%,100%{offset-distance:100%}}
+.ge6 .sx-eta{animation:sxEta 14s cubic-bezier(.3,1.4,.5,1) infinite both}
+@keyframes sxEta{0%,86%{opacity:0;transform:scale(.6)}89%,100%{opacity:1;transform:none}}
+.lns-pb.is-static .sx *{animation:none!important}
+
 /* ================= LOGO ================= */
 /* in "Variations" the whole drawing shrinks to the left so the variations fit beside it */
 .lg-art{inset:0;--v:clamp(0, calc((var(--q) - 6) / .25), 1);transform-origin:440px 240px;
@@ -1754,8 +2184,7 @@ const CSS = `
 .sy-links path{fill:none;stroke:var(--pb-red);stroke-width:1.5;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--k))}
 .sy-lb{opacity:clamp(0, calc((var(--q) - 1.9) / .08), 1);transition:none}
 /* 3-7. the app; in "Live." it steps back to make room for the phone */
-.sy-app{inset:0;--lv:clamp(0, calc((var(--q) - 6.05) / .25), 1);transform-origin:440px 270px;
-  transform:translateX(calc(var(--lv) * -80px)) scale(calc(1 - .16 * var(--lv)));opacity:calc(1 - var(--e1))}
+.sy-app{inset:0;--lv:0;opacity:calc(1 - var(--e1))}
 .sy-frame{background:var(--site-paper);border-radius:12px;box-shadow:0 calc(var(--lv) * 30px) 60px -30px rgba(0,0,0,calc(var(--lv) * .5))}
 .ge3 .sy-frame{clip-path:none}
 .sy-app .box{color:var(--site-ink)}
