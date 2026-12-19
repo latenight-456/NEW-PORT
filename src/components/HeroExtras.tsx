@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { WHATSAPP_NUMBER, EMAIL_ADDRESS } from "../Contact";
 
 /* Late Night Studio: hero extras.
@@ -13,8 +13,10 @@ type Social = { label: string; href: string; icon: React.ReactNode };
 const SOCIALS: Social[] = [
   { label: "WhatsApp", href: `https://wa.me/${WHATSAPP_NUMBER}`, icon: <WhatsAppIcon /> },
   { label: "Email", href: `mailto:${EMAIL_ADDRESS}`, icon: <MailIcon /> },
-  { label: "Instagram", href: "", icon: <InstagramIcon /> }, // e.g. "https://instagram.com/yourhandle"
-  { label: "X", href: "", icon: <XIcon /> }, // e.g. "https://x.com/yourhandle"
+  { label: "Instagram", href: "https://www.instagram.com/latenight_bot", icon: <InstagramIcon /> },
+  { label: "TikTok", href: "https://www.tiktok.com/@latenightbot_", icon: <TikTokIcon /> },
+  { label: "Facebook", href: "https://www.facebook.com/share/1FnQHZZ7FG/", icon: <FacebookIcon /> },
+  { label: "X", href: "", icon: <XIcon /> }, // add later, e.g. "https://x.com/yourhandle"
   { label: "LinkedIn", href: "", icon: <LinkedInIcon /> }, // e.g. "https://linkedin.com/in/yourname"
   { label: "Behance", href: "", icon: <BehanceIcon /> }, // e.g. "https://behance.net/yourname"
 ];
@@ -47,39 +49,57 @@ export function HoverWords({ text, onWord }: { text: string; onWord: (w: string)
 const VB_W = 1542;
 const VB_H = 316;
 
+// width of the word in the art font, measured synchronously so a new word never jumps after it appears
+let measureCtx: CanvasRenderingContext2D | null = null;
+function fitFor(text: string) {
+  if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return 1;
+  measureCtx.font = `300px "Blackburn", system-ui, sans-serif`;
+  const w = measureCtx.measureText(text).width + Math.max(0, text.length - 1) * 6; // + letter-spacing
+  return w ? Math.min((VB_W * 0.97) / w, 1.25) : 1;
+}
+
+type Layer = { id: number; text: string; fit: number; out: boolean };
+
+/* Every word is its own layer. A new word fades and sharpens in while the previous one fades out
+   underneath it, so switching (even quickly across many words) is one continuous crossfade, never a cut. */
 export function WordArt({ word, className }: { word: string | null; className?: string }) {
-  const textRef = useRef<SVGTextElement>(null);
-  const [fit, setFit] = useState(1);
+  const [layers, setLayers] = useState<Layer[]>([]);
+  const seq = useRef(0);
   const shown = word ? artText(word) : "";
 
-  // scale the word so it fills the width like DESIGN does, never taller than the art
-  useLayoutEffect(() => {
-    const t = textRef.current;
-    if (!t || !shown) return;
-    t.removeAttribute("transform");
-    const run = () => {
-      try {
-        const b = t.getBBox();
-        if (!b.width) return;
-        setFit(Math.min((VB_W * 0.97) / b.width, 1.25));
-      } catch (_) {}
-    };
-    run();
-    document.fonts?.ready.then(run);
+  useEffect(() => {
+    setLayers((prev) => {
+      const top = prev.filter((l) => !l.out).pop();
+      if ((top?.text || "") === shown) return prev;
+      const next = prev.map((l) => (l.out ? l : { ...l, out: true }));
+      if (shown) next.push({ id: ++seq.current, text: shown, fit: fitFor(shown), out: false });
+      return next.slice(-4); // keep the tail short when hovering fast
+    });
   }, [shown]);
 
+  // drop layers once they have faded out
+  useEffect(() => {
+    if (!layers.some((l) => l.out)) return;
+    const t = setTimeout(() => setLayers((prev) => prev.filter((l) => !l.out)), 700);
+    return () => clearTimeout(t);
+  }, [layers]);
+
+  // re-measure once the display font has loaded
+  useEffect(() => {
+    document.fonts?.ready.then(() => setLayers((prev) => prev.map((l) => ({ ...l, fit: fitFor(l.text) }))));
+  }, []);
+
   return (
-    <svg className={"word-art" + (className ? " " + className : "") + (shown ? " is-on" : "")} viewBox={`0 0 ${VB_W} ${VB_H}`} aria-hidden="true">
-      {shown && (
-        <g key={shown} transform={`translate(${VB_W / 2} ${VB_H}) scale(${fit}) translate(${-VB_W / 2} ${-VB_H})`}>
-          <text ref={textRef} x={VB_W / 2} y={VB_H - 6} className="word-art__ink">
-            {shown}
-          </text>
-          <text x={VB_W / 2} y={VB_H - 6} className="word-art__dots">
-            {shown}
-          </text>
+    <svg className={"word-art" + (className ? " " + className : "")} viewBox={`0 0 ${VB_W} ${VB_H}`} aria-hidden="true">
+      {layers.map((l) => (
+        <g key={l.id} className={"word-art__layer" + (l.out ? " is-out" : "")}>
+          <g transform={`translate(${VB_W / 2} ${VB_H}) scale(${l.fit}) translate(${-VB_W / 2} ${-VB_H})`}>
+            <text x={VB_W / 2} y={VB_H - 6} className="word-art__ink">{l.text}</text>
+            <text x={VB_W / 2} y={VB_H - 6} className="word-art__dots">{l.text}</text>
+          </g>
         </g>
-      )}
+      ))}
     </svg>
   );
 }
@@ -123,13 +143,20 @@ export const HERO_EXTRAS_CSS = `
   font-family: "Blackburn", system-ui, sans-serif; font-size: 300px; text-anchor: middle; letter-spacing: 6px;
   fill: none; stroke: ${RED}; stroke-linejoin: round; stroke-linecap: round;
 }
-.word-art__ink { stroke-width: 3.2; stroke-dasharray: 2600; stroke-dashoffset: 2600; animation: wordDraw .9s cubic-bezier(.22,.61,.36,1) forwards; }
-.word-art__dots { stroke-width: 3; stroke-dasharray: 0.1 26; opacity: 0; animation: wordDots .5s .45s ease forwards; transform: translate(0, -9px) scale(.985); transform-origin: center; transform-box: fill-box; }
-@keyframes wordDraw { to { stroke-dashoffset: 0; } }
-@keyframes wordDots { to { opacity: .8; } }
+.word-art__ink { stroke-width: 3.2; }
+.word-art__dots { stroke-width: 3; stroke-dasharray: 0.1 26; opacity: .8; transform: translate(0, -9px) scale(.985); transform-origin: center; transform-box: fill-box; }
+.word-art__layer {
+  transform-box: view-box; transform-origin: 50% 100%;
+  animation: wordIn .6s cubic-bezier(.22,1,.36,1) both;
+  transition: opacity .55s cubic-bezier(.4,0,.2,1), transform .55s cubic-bezier(.4,0,.2,1), filter .55s;
+  will-change: opacity, transform, filter;
+}
+.word-art__layer.is-out { opacity: 0; transform: translateY(-14px) scale(.985); filter: blur(6px); }
+@keyframes wordIn { from { opacity: 0; transform: translateY(18px) scale(1.015); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
 .hero.light .word-art { opacity: .65; }
 .hero.dark .word-art { opacity: .9; }
-.art.is-swapped { opacity: 0 !important; transform: translateY(14px); }
+.art { transition: opacity .55s cubic-bezier(.4,0,.2,1), transform .55s cubic-bezier(.4,0,.2,1), filter .55s !important; }
+.art.is-swapped { opacity: 0 !important; transform: translateY(-14px) scale(.985); filter: blur(6px); }
 
 /* socials around the portrait */
 .avatar-wrap { position: relative; }
@@ -155,15 +182,14 @@ export const HERO_EXTRAS_CSS = `
   opacity: 1; transform: translate(var(--x), var(--y)) scale(1);
 }
 /* a bridge so the pointer can travel from the portrait to the buttons without the fan closing */
-.avatar-wrap::before { content: ""; position: absolute; left: -30px; right: -70px; top: -90px; bottom: 30%; }
+.avatar-wrap::before { content: ""; position: absolute; left: -60px; right: -60px; top: -96px; bottom: 100%; }
 .avatar-wrap:not(:hover):not(:focus-within):not(.is-open)::before { pointer-events: none; }
 @media (max-width: 640px) {
   .social { width: 30px; height: 30px; left: -15px; top: -15px; }
   .social svg { width: 14px; height: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .word-art__ink { animation: none; stroke-dashoffset: 0; }
-  .word-art__dots { animation: none; opacity: .8; }
+  .word-art__layer { animation: none; transition: opacity .3s; filter: none !important; transform: none !important; }
 }
 `;
 
@@ -189,6 +215,20 @@ function InstagramIcon() {
       <rect x="3" y="3" width="18" height="18" rx="5" />
       <circle cx="12" cy="12" r="4" />
       <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+function TikTokIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M16.6 3c.4 2.2 1.8 3.7 4 3.9v3.1a7.4 7.4 0 0 1-4-1.2v6.3a5.9 5.9 0 1 1-5.9-5.9l.9.1v3.2a2.8 2.8 0 1 0 2 2.7V3h3Z" />
+    </svg>
+  );
+}
+function FacebookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4a21 21 0 0 0-2.3-.1c-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21h3.1Z" />
     </svg>
   );
 }

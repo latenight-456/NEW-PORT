@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LogoMark, Avatar, DesignArt } from "./assets";
 import { openContactOverlay } from "./components/ContactOverlay";
 import LaunchVideo from "./components/LaunchVideo";
@@ -466,6 +466,7 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
   const [isAvatarFlipped, setIsAvatarFlipped] = useState(false);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const leaveT = useRef<number | undefined>(undefined);
   const [word, setWord] = useState<string | null>(null); // headline word shown big at the bottom (null = DESIGN)
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
@@ -522,7 +523,7 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
         <div className="nav-spacer" style={{ height: 68, pointerEvents: "none" }} aria-hidden="true" />
 
         <div className="center">
-          <h1 onMouseLeave={() => setWord(null)} aria-label="Hi I’m Richy. Designing interfaces that help brands and businesses grow.">
+          <h1 onMouseLeave={() => { leaveT.current = window.setTimeout(() => setWord(null), 220); }} onMouseEnter={() => clearTimeout(leaveT.current)} aria-label="Hi I’m Richy. Designing interfaces that help brands and businesses grow.">
             <span className="line">
               <HoverWords text="Hi I’m" onWord={setWord} />
               <span className={"avatar-wrap" + (isAvatarFlipped ? " is-open" : "")} data-no-construct>
