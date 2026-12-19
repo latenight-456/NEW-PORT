@@ -318,6 +318,8 @@ export default function ServicesPanels() {
               onMouseEnter={() => !mobile && setActive(i)}
             >
               <div className="lns-sp__media">
+                {/* phones: the same picture as the closed card, shown large when the card opens */}
+                <img className="lns-sp__big" src={s.thumb} alt={`${s.title}: finished work`} loading="lazy" style={{ objectPosition: s.thumbPos || "center" }} />
                 {s.screen ? (
                   <span className="lns-sp__shot">
                     <span className="lns-sp__shotbar">
@@ -456,6 +458,7 @@ const CSS = `
 .lns-sp__art .sheet{fill:#e6e3de;stroke:currentColor;stroke-width:1.4}
 
 .lns-sp__thumb{display:none}
+.lns-sp__media .lns-sp__big{display:none}
 .lns-sp__num{position:absolute;left:22px;top:22px;font:12px/1 var(--sp-mono);color:var(--sp-muted)}
 .lns-sp__vt{position:absolute;left:22px;bottom:26px;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;
   font-family:var(--lns-display, system-ui, sans-serif);font-size:clamp(20px,2vw,26px);line-height:1;transition:opacity .25s}
@@ -550,6 +553,12 @@ const CSS = `
   .lns-sp__thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .lns-sp__thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--sp-paper) 0%,color-mix(in srgb,var(--sp-paper) 55%,transparent) 38%,transparent 75%)}
   .is-on .lns-sp__thumb{opacity:0}
+  /* open card: the closed card's picture grows into the frame above the copy (never behind the text) */
+  .lns-sp__media > :not(.lns-sp__big){display:none}
+  .lns-sp__media .lns-sp__big{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    opacity:1;filter:none;transform:scale(1.08);transition:transform .9s var(--sp-e)}
+  .is-on .lns-sp__media .lns-sp__big{transform:none}
+  .lns-sp__media{box-shadow:0 0 0 1px rgba(40,39,42,.12),0 14px 30px -18px rgba(0,0,0,.45)}
   .lns-sp__vt,.lns-sp__num{z-index:1}
   /* a small arrow on closed cards says "tap to open" */
   .lns-sp__panel:not(.is-on)::after{content:"";position:absolute;right:16px;top:calc(var(--sp-closed) / 2 - 15px);width:30px;height:30px;border-radius:50%;
