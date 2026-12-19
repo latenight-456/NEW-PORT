@@ -12,6 +12,7 @@ import { openContactOverlay } from "./ContactOverlay";
 /* ===================== CONFIG: edit these ===================== */
 const TITLE = "SERVICES.";
 const INTRO = "Websites and systems for businesses of every kind, with branding, graphic design and video when you need them.";
+const MOBILE_Q = "(max-width: 820px)"; // keep in step with the phone @media rule in CSS
 const START_OPEN = 0; // which panel is open before anyone hovers (0 = the first)
 const SERVICES: {
   title: string;
@@ -180,6 +181,53 @@ export default function ServicesPanels() {
   const sizeRef = useRef<HTMLSpanElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const backTo = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [mobile, setMobile] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(MOBILE_Q).matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.(MOBILE_Q);
+    const fit = () => setMobile(!!mq?.matches);
+    mq?.addEventListener?.("change", fit);
+    return () => mq?.removeEventListener?.("change", fit);
+  }, []);
+
+  // phones: the stack is pinned while you scroll past it, and each stretch of scrolling opens the next card
+  // (the first is open on arrival). The stack never changes height, so the scroll math stays steady.
+  const scrollProgress = () => {
+    const track = trackRef.current;
+    const row = rowRef.current;
+    if (!track || !row) return null;
+    const top = parseFloat(getComputedStyle(row).top) || 0;
+    const max = track.offsetHeight - row.offsetHeight;
+    return { top, max, start: track.getBoundingClientRect().top + window.scrollY - top };
+  };
+  useEffect(() => {
+    if (!mobile) return;
+    let raf = 0;
+    const tick = () => {
+      raf = 0;
+      const g = scrollProgress();
+      if (!g || g.max <= 0) return;
+      const p = (window.scrollY - g.start) / g.max;
+      setActive(Math.min(SERVICES.length - 1, Math.max(0, Math.floor(p * SERVICES.length))));
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    tick();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", on);
+      window.removeEventListener("resize", on);
+    };
+  }, [mobile]);
+  // phones: tapping a closed card scrolls to its stretch instead of fighting the scroll
+  const pick = (i: number) => {
+    const g = mobile ? scrollProgress() : null;
+    if (!g || g.max <= 0) return setActive(i);
+    window.scrollTo({ top: g.start + ((i + 0.5) / SERVICES.length) * g.max, behavior: "smooth" });
+  };
 
   // live size in the selection tag, updated as the panel widens
   useLayoutEffect(() => {
@@ -246,7 +294,8 @@ export default function ServicesPanels() {
         <p className="lns-sp__intro">{INTRO}</p>
       </header>
 
-      <div className="lns-sp__row">
+      <div className="lns-sp__track" ref={trackRef} style={{ ["--n" as any]: SERVICES.length } as React.CSSProperties}>
+      <div className="lns-sp__row" ref={rowRef}>
         {SERVICES.map((s, i) => {
           const on = i === active;
           return (
@@ -254,7 +303,7 @@ export default function ServicesPanels() {
               key={s.title}
               ref={(el) => { panelRefs.current[i] = el; }}
               className={"lns-sp__panel" + (on ? " is-on" : "")}
-              onMouseEnter={() => setActive(i)}
+              onMouseEnter={() => !mobile && setActive(i)}
             >
               <div className="lns-sp__media">
                 {s.screen ? (
@@ -282,8 +331,8 @@ export default function ServicesPanels() {
                 className="lns-sp__hit"
                 aria-expanded={on}
                 aria-controls={`lns-sp-body-${i}`}
-                onClick={() => setActive(i)}
-                onFocus={() => setActive(i)}
+                onClick={() => pick(i)}
+                onFocus={() => !mobile && setActive(i)}
               >
                 <span className="lns-sp__sr">{s.title}</span>
               </button>
@@ -315,6 +364,7 @@ export default function ServicesPanels() {
             </article>
           );
         })}
+      </div>
       </div>
 
       {open &&
@@ -450,11 +500,15 @@ const CSS = `
 /* phones and narrow screens: the panels stack and open downwards */
 @media (max-width:820px){
   .lns-sp{padding:64px 16px}
-  .lns-sp__row{flex-direction:column;height:auto;gap:10px}
-  .lns-sp__panel{flex:none;height:76px;transition:height .55s var(--sp-e),border-color .3s}
-  .lns-sp__panel.is-on{height:500px}
-  .lns-sp__vt{writing-mode:horizontal-tb;transform:none;left:60px;top:24px;bottom:auto;font-size:24px}
-  .lns-sp__num{top:30px}
+  /* pinned stack: one open card fills what the closed ones leave; the track adds a stretch of scroll per card */
+  .lns-sp{--sp-top:76px;--sp-closed:64px;--sp-gap:8px}
+  .lns-sp__track{position:relative;height:calc(100vh - var(--sp-top) - 12px + (var(--n) - 1) * 55vh);height:calc(100svh - var(--sp-top) - 12px + (var(--n) - 1) * 55svh)}
+  .lns-sp__row{position:sticky;top:var(--sp-top);flex-direction:column;gap:var(--sp-gap);
+    height:calc(100vh - var(--sp-top) - 12px);height:calc(100svh - var(--sp-top) - 12px)}
+  .lns-sp__panel{flex:none;height:var(--sp-closed);transition:height .55s var(--sp-e),border-color .3s}
+  .lns-sp__panel.is-on{height:calc(100% - (var(--n) - 1) * (var(--sp-closed) + var(--sp-gap)))}
+  .lns-sp__vt{writing-mode:horizontal-tb;transform:none;left:60px;top:20px;bottom:auto;font-size:24px}
+  .lns-sp__num{top:26px}
   .lns-sp__body{left:20px;bottom:20px;width:calc(100% - 40px)}
   .lns-sp__shot{left:20px;top:64px;width:calc(100% - 40px)}
   .lns-sp__close{right:16px;top:24px}
