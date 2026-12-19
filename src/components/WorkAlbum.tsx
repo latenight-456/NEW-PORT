@@ -14,16 +14,12 @@ const HINT = "Scroll or swipe sideways. Click the open page.";
 const OPEN = "Open the project";
 const PREV = "Previous page";
 const NEXT = "Next page";
-const EXTRA_PAGES = 2; // gallery pictures added after each project's cover page
-const STEP = 26; // scroll per page flip, in % of the screen height (higher = slower)
+const STEP = 18; // scroll per page flip, in % of the screen height (higher = slower)
 /* =============================================================== */
 
-type Page = { ci: number; src?: string; n: number; of: number };
-const PAGES: Page[] = CASES.flatMap((c, ci) => {
-  const extra = c.gallery.slice(0, EXTRA_PAGES);
-  const of = 1 + extra.length;
-  return [{ ci, n: 1, of }, ...extra.map((src, k) => ({ ci, src, n: k + 2, of }))];
-});
+// one page per project: its cover picture
+type Page = { ci: number; src?: string };
+const PAGES: Page[] = CASES.map((_, ci) => ({ ci }));
 const N = PAGES.length;
 
 // the nearest ancestor that scrolls, or null for the window
@@ -176,9 +172,6 @@ export default function WorkAlbum() {
       <div className="lns-wb__pin">
         <header className="lns-wb__head">
           <h2>{TITLE}</h2>
-          <p>
-            {CASES.length} projects · {N} pages
-          </p>
         </header>
         <div className="lns-wb__stage" aria-roledescription="carousel">
           {PAGES.map((pg, i) => {
@@ -192,7 +185,7 @@ export default function WorkAlbum() {
                 type="button"
                 className="lns-wb__page"
                 onClick={(e) => click(i, e)}
-                aria-label={`${pc.title}, page ${pg.n} of ${pg.of}. ${i === cur ? OPEN : "Flip to this page"}`}
+                aria-label={`${pc.title}. ${i === cur ? OPEN : "Flip to this page"}`}
               >
                 {pg.src ? <img src={pg.src} alt="" loading="lazy" decoding="async" draggable={false} /> : <Pic c={pc} crop={[50, 30, 1]} way={0} />}
                 <span className="lns-wb__shade" aria-hidden="true" />
