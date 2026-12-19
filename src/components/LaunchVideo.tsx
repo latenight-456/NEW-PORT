@@ -7,8 +7,12 @@ import { openContactOverlay } from "./ContactOverlay";
    When the video ends it closes and opens "Let's talk".
    Wide screens get the 16:9 cut, tall (phone) screens the 9:16 cut. Files live in public/video. */
 
-const WIDE = { src: "/video/launch-16x9.mp4", poster: "/video/launch-poster.png" };
-const TALL = { src: "/video/launch-9x16.mp4", poster: "/video/launch-cover-9x16.png" };
+// Served from jsDelivr (a mirror of the GitHub repo): phones, iPhones above all, only play video from a host that
+// answers byte-range requests, and the AI Studio host does not. Pinned to a commit so the cache never goes stale;
+// after replacing a video in public/video, update the commit id here.
+const CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@50d1c53560c2bc8f25e1cbceb85c5835524c840f/public/video/";
+const WIDE = { src: CDN + "launch-16x9.mp4" };
+const TALL = { src: CDN + "launch-9x16.mp4" };
 
 export default function LaunchVideo({ onClose }: { onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);

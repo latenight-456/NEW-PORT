@@ -24,6 +24,9 @@ const CAPTION = "Lights out. This is how it's built."; // shown at the top while
 /* =============================================================== */
 
 const RED = "#ed1d04";
+// Lights out is a desktop feature: phones and tablets (touch, or narrow screens) never get the switch or the dark.
+const MOBILE_Q = "(hover: none), (pointer: coarse), (max-width: 768px)";
+const isMobile = () => typeof window !== "undefined" && !!window.matchMedia?.(MOBILE_Q).matches;
 const PAPER = "#cdc9c3";
 const SHAPES = "h1,h2,h3,h4,h5,h6,p,li,a,button,img,svg,video,canvas,input,textarea,select,section,header,footer,nav,figure,blockquote";
 
@@ -269,7 +272,11 @@ export default function LightsOut() {
       kick();
     };
     // the switch (or anything else) asks: detail true = lights out, false = lights on, nothing = toggle
-    const ask = (e: Event) => set(typeof (e as CustomEvent).detail === "boolean" ? (e as CustomEvent).detail : !on);
+    const ask = (e: Event) => {
+      const want = typeof (e as CustomEvent).detail === "boolean" ? (e as CustomEvent).detail : !on;
+      if (want && isMobile()) return;
+      set(want);
+    };
     const move = (e: PointerEvent) => {
       x = e.clientX;
       y = e.clientY;
@@ -540,11 +547,19 @@ export function toggleLights(out?: boolean) {
 
 export function LightSwitch({ className }: { className?: string }) {
   const [out, setOut] = useState(false);
+  const [mobile, setMobile] = useState(isMobile);
   useEffect(() => {
     const on = (e: Event) => setOut(!!(e as CustomEvent).detail);
     window.addEventListener("lns:lights-changed", on);
-    return () => window.removeEventListener("lns:lights-changed", on);
+    const mq = window.matchMedia?.(MOBILE_Q);
+    const fit = () => setMobile(!!mq?.matches);
+    mq?.addEventListener?.("change", fit);
+    return () => {
+      window.removeEventListener("lns:lights-changed", on);
+      mq?.removeEventListener?.("change", fit);
+    };
   }, []);
+  if (mobile) return null;
   return (
     <button
       type="button"
