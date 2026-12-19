@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LogoMark, Avatar, DesignArt } from "./assets";
 import { openContactOverlay } from "./components/ContactOverlay";
 import LaunchVideo from "./components/LaunchVideo";
+import { HoverWord, HoverWords, WordArt, Socials, HERO_EXTRAS_CSS } from "./components/HeroExtras";
 
 // Hosted Blackburn.woff2
 const FONT_URL = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/Blackburn.woff2";
@@ -465,6 +466,7 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
   const [isAvatarFlipped, setIsAvatarFlipped] = useState(false);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [word, setWord] = useState<string | null>(null); // headline word shown big at the bottom (null = DESIGN)
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
       const saved = localStorage.getItem("latenight_theme");
@@ -515,15 +517,16 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
 
   return (
     <section className={`hero ${activeTheme} linen${ready ? " ready" : ""}`}>
-      <style>{css}</style>
+      <style>{css + HERO_EXTRAS_CSS}</style>
       <div className="hero-card linen">
         <div className="nav-spacer" style={{ height: 68, pointerEvents: "none" }} aria-hidden="true" />
 
         <div className="center">
-          <h1>
+          <h1 onMouseLeave={() => setWord(null)} aria-label="Hi I’m Richy. Designing interfaces that help brands and businesses grow.">
             <span className="line">
-              Hi I’m{" "}
-              <span className="avatar-wrap">
+              <HoverWords text="Hi I’m" onWord={setWord} />
+              <span className={"avatar-wrap" + (isAvatarFlipped ? " is-open" : "")} data-no-construct>
+                <Socials />
                 <button
                   type="button"
                   className={`avatar-flipper ${isAvatarFlipped ? "flipped" : ""}`}
@@ -547,11 +550,11 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
                     </span>
                   </span>
                 </button>
-              </span>{" "}
-              Richy.
+              </span>
+              <HoverWord w="Richy." onWord={setWord} />
             </span>
             <span className="line">
-              Designing{" "}
+              <HoverWord w="Designing" onWord={setWord} />
               <span className="pill-wrap" data-no-construct>
                 <button
                   type="button"
@@ -569,10 +572,12 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
                     </svg>
                   </span>
                 </button>
-              </span>{" "}
-              interfaces
+              </span>
+              <HoverWord w="interfaces" onWord={setWord} />
             </span>
-            <span className="line">that help brands and businesses grow.</span>
+            <span className="line">
+              <HoverWords text="that help brands and businesses grow." onWord={setWord} />
+            </span>
           </h1>
           <a
             className="cta"
@@ -591,7 +596,8 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
           </a>
         </div>
 
-        <DesignArt className="art" aria-hidden="true" />
+        <DesignArt className={"art" + (word ? " is-swapped" : "")} aria-hidden="true" />
+        <WordArt word={word} />
       </div>
       {playing && <LaunchVideo onClose={() => setPlaying(false)} />}
     </section>
