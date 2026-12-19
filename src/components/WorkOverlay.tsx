@@ -61,6 +61,33 @@ const WORK: Work[] = [
     build: "logo",
     crops: [[0, 0, 1], [1, 0, 1], [2, 0, 1]], // three colourways
   },
+  {
+    title: "Yetoda",
+    kind: "Brand identity",
+    year: "2025",
+    note: "A delivery company and its app: one mark for the icon, the bag and the box.",
+    img: "/images/yetoda-06.jpg",
+    build: "logo",
+    crops: [[50, 50, 1], [30, 25, 2], [70, 85, 2.2]],
+  },
+  {
+    title: "Queenstar Special",
+    kind: "Packaging",
+    year: "2025",
+    note: "Bottle labels and flyers for a local iced kenkey drink.",
+    img: "/images/queenstar-01.jpg",
+    build: "logo",
+    crops: [[50, 50, 1], [50, 55, 2.2]],
+  },
+  {
+    title: "21 day design challenge",
+    kind: "Brand identities",
+    year: "2026",
+    note: "Ten made-up brands in 21 days, logo to launch post.",
+    img: "/images/21day-01.jpg",
+    build: "logo",
+    crops: [[50, 50, 1], [40, 35, 1.8]],
+  },
 ];
 /* =============================================================== */
 
