@@ -523,7 +523,7 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
         <div className="nav-spacer" style={{ height: 68, pointerEvents: "none" }} aria-hidden="true" />
 
         <div className="center">
-          <h1 onMouseLeave={() => { leaveT.current = window.setTimeout(() => setWord(null), 220); }} onMouseEnter={() => clearTimeout(leaveT.current)} aria-label="Hi I’m Richy. Designing interfaces that help brands and businesses grow.">
+          <h1 data-no-construct onMouseLeave={() => { leaveT.current = window.setTimeout(() => setWord(null), 220); }} onMouseEnter={() => clearTimeout(leaveT.current)} aria-label="Hi I’m Richy. Designing interfaces that help brands and businesses grow.">
             <span className="line">
               <HoverWords text="Hi I’m" onWord={setWord} />
               <span className={"avatar-wrap" + (isAvatarFlipped ? " is-open" : "")} data-no-construct>

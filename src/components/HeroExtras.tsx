@@ -148,10 +148,11 @@ export const HERO_EXTRAS_CSS = `
 .word-art__layer {
   transform-box: view-box; transform-origin: 50% 100%;
   animation: wordIn .6s cubic-bezier(.22,1,.36,1) both;
-  transition: opacity .55s cubic-bezier(.4,0,.2,1), transform .55s cubic-bezier(.4,0,.2,1), filter .55s;
   will-change: opacity, transform, filter;
 }
-.word-art__layer.is-out { opacity: 0; transform: translateY(-14px) scale(.985); filter: blur(6px); }
+/* the leaving word runs its own animation: a transition cannot fade it while the entry animation still holds it */
+.word-art__layer.is-out { animation: wordOut .45s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes wordOut { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: translateY(-12px) scale(.985); filter: blur(6px); } }
 @keyframes wordIn { from { opacity: 0; transform: translateY(18px) scale(1.015); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
 .hero.light .word-art { opacity: .65; }
 .hero.dark .word-art { opacity: .9; }
@@ -189,7 +190,8 @@ export const HERO_EXTRAS_CSS = `
   .social svg { width: 14px; height: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .word-art__layer { animation: none; transition: opacity .3s; filter: none !important; transform: none !important; }
+  .word-art__layer { animation: none; filter: none !important; transform: none !important; }
+  .word-art__layer.is-out { opacity: 0; }
 }
 `;
 

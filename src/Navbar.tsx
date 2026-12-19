@@ -171,6 +171,8 @@ export default function Navbar({ theme = "light", onToggleTheme, isContactPage =
           transition: transform 0.25s ease;
           text-decoration: none;
         }
+        .nav-logo:focus { outline: none; }
+        .nav-logo:focus-visible { outline: 2px solid #ed1d04; outline-offset: 4px; border-radius: 6px; }
         .nav-logo:hover {
           transform: rotate(-3deg) scale(1.04);
         }
