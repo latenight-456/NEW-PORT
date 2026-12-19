@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LogoMark, Avatar, DesignArt } from "./assets";
 import { openContactOverlay } from "./components/ContactOverlay";
+import LaunchVideo from "./components/LaunchVideo";
 
 // Hosted Blackburn.woff2
 const FONT_URL = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/Blackburn.woff2";
@@ -304,9 +305,11 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 70px;
-  height: 40px;
-  padding: 0;
+  gap: 8px;
+  width: auto;
+  height: 1.15em;
+  min-height: 52px;
+  padding: 0 7px 0 16px;
   border-radius: 999px;
   transform: rotate(-3deg);
   transition: background .2s ease, transform .2s ease;
@@ -346,9 +349,30 @@ h1 {
   will-change: transform, opacity;
 }
 
+.pill-play {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  color: var(--red);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  animation: pillPlayPulse 2.4s ease-in-out infinite;
+}
+.pill-play svg { width: 18px; height: 18px; fill: currentColor; margin-left: 2px; }
+.pill:hover .pill-play { animation: none; transform: scale(1.1); }
+@keyframes pillPlayPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(26,26,26,.35); }
+  50% { box-shadow: 0 0 0 5px rgba(26,26,26,0); }
+}
+
 .pill-icon {
-  width: 1.25em;
-  height: 1.25em;
+  width: 1.05em;
+  height: 1.05em;
+  min-width: 40px;
+  min-height: 40px;
   display: block;
 }
 
@@ -419,6 +443,10 @@ h1 {
   .links a { font-size: 0.55rem; }
   .theme-toggle svg { width: 15px; height: 15px; }
   .pill-icon { width: 1.1em; height: 1.1em; }
+  .pill { min-height: 38px; padding: 0 5px 0 10px; gap: 5px; }
+  .pill-icon { min-width: 28px; min-height: 28px; }
+  .pill-play { width: 28px; height: 28px; }
+  .pill-play svg { width: 13px; height: 13px; }
   .avatar-flipper { height: 1.25em; width: 0.95em; }
 }
 
@@ -437,6 +465,7 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
   const [cycleKey, setCycleKey] = useState(0);
   const [isAvatarFlipped, setIsAvatarFlipped] = useState(false);
   const [ready, setReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
       const saved = localStorage.getItem("latenight_theme");
@@ -528,12 +557,17 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
                 <button
                   type="button"
                   className="pill"
-                  onClick={nextIcon}
-                  aria-label={`${currentIcon.title}: ${currentIcon.subtitle}. Click to switch.`}
-                  title={`${currentIcon.title}: ${currentIcon.subtitle}. Click to switch.`}
+                  onClick={() => setPlaying(true)}
+                  aria-label="Play the Late Night Studio launch video"
+                  title="Play the launch video"
                 >
                   <span className="pill-icon-inner" key={cycleKey}>
                     <currentIcon.Icon className="pill-icon" />
+                  </span>
+                  <span className="pill-play" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M8 5.5v13l10.5-6.5z" />
+                    </svg>
                   </span>
                 </button>
               </span>{" "}
@@ -560,6 +594,7 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
 
         <DesignArt className="art" aria-hidden="true" />
       </div>
+      {playing && <LaunchVideo onClose={() => setPlaying(false)} />}
     </section>
   );
 }

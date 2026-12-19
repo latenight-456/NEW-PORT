@@ -1,16 +1,10 @@
 import React from "react";
 import ProcessBuild from "./ProcessBuild";
+import WorkAlbum from "./WorkAlbum";
 
 /* Late Night Studio: Work section.
-   Honest "under construction" header + the case studies being written,
-   followed by "The build", the scroll-driven process section (it replaced the loading bar).
-   The process ends in the "Let's talk" button, so this section has no separate CTA. */
-
-const BUILDING = [
-  { name: "Case study 01", status: "Writing" },
-  { name: "Case study 02", status: "Designing" },
-  { name: "Case study 03", status: "Planned" },
-];
+   "WORK." header, then "The build" (the scroll-driven process section),
+   then the page-flip album of every project (WorkAlbum). */
 
 export default function WorkInProgress() {
   return (
@@ -18,20 +12,10 @@ export default function WorkInProgress() {
       <section className="lns-wip" aria-labelledby="lns-wip-title">
         <style>{CSS}</style>
         <h2 id="lns-wip-title" className="lns-wip__title">WORK.</h2>
-        <p className="lns-wip__status">
-          <span className="lns-wip__light" aria-hidden="true" /> Case studies under construction
-        </p>
-        <ul className="lns-wip__list">
-          {BUILDING.map((b) => (
-            <li key={b.name}>
-              <span>{b.name}</span>
-              <span className="lns-wip__tag">{b.status}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="lns-wip__next">Meanwhile, here is how every site gets built. Scroll.</p>
+        <p className="lns-wip__next">First, how every site gets built. Then the work itself. Scroll.</p>
       </section>
       <ProcessBuild build="web" tabs={false} />
+      <WorkAlbum />
     </div>
   );
 }
