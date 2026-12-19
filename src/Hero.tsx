@@ -305,10 +305,11 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   width: auto;
-  height: 40px;
-  padding: 0 6px 0 14px;
+  height: 1.15em;
+  min-height: 52px;
+  padding: 0 7px 0 16px;
   border-radius: 999px;
   transform: rotate(-3deg);
   transition: background .2s ease, transform .2s ease;
@@ -349,8 +350,8 @@ h1 {
 }
 
 .pill-play {
-  width: 28px;
-  height: 28px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: #1a1a1a;
   color: var(--red);
@@ -360,7 +361,7 @@ h1 {
   flex: none;
   animation: pillPlayPulse 2.4s ease-in-out infinite;
 }
-.pill-play svg { width: 14px; height: 14px; fill: currentColor; margin-left: 2px; }
+.pill-play svg { width: 18px; height: 18px; fill: currentColor; margin-left: 2px; }
 .pill:hover .pill-play { animation: none; transform: scale(1.1); }
 @keyframes pillPlayPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(26,26,26,.35); }
@@ -368,8 +369,10 @@ h1 {
 }
 
 .pill-icon {
-  width: 1.25em;
-  height: 1.25em;
+  width: 1.05em;
+  height: 1.05em;
+  min-width: 40px;
+  min-height: 40px;
   display: block;
 }
 
@@ -440,9 +443,10 @@ h1 {
   .links a { font-size: 0.55rem; }
   .theme-toggle svg { width: 15px; height: 15px; }
   .pill-icon { width: 1.1em; height: 1.1em; }
-  .pill { height: 34px; padding: 0 4px 0 10px; gap: 4px; }
-  .pill-play { width: 24px; height: 24px; }
-  .pill-play svg { width: 12px; height: 12px; }
+  .pill { min-height: 38px; padding: 0 5px 0 10px; gap: 5px; }
+  .pill-icon { min-width: 28px; min-height: 28px; }
+  .pill-play { width: 28px; height: 28px; }
+  .pill-play svg { width: 13px; height: 13px; }
   .avatar-flipper { height: 1.25em; width: 0.95em; }
 }
 
