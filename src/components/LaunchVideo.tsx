@@ -48,7 +48,6 @@ export default function LaunchVideo({ onClose }: { onClose: () => void }) {
         ref={video}
         className="lns-lv__video"
         src={cut.src}
-        poster={cut.poster}
         playsInline
         controls
         preload="auto"
@@ -63,13 +62,13 @@ export default function LaunchVideo({ onClose }: { onClose: () => void }) {
 }
 
 const CSS = `
-.lns-lv{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;
-  background:rgba(20,19,22,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:lnsLvIn .35s cubic-bezier(.16,1,.3,1)}
-@keyframes lnsLvIn{from{opacity:0}to{opacity:1}}
-.lns-lv__video{display:block;width:min(1280px,92vw);max-height:86vh;aspect-ratio:16/9;border-radius:18px;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.5);
+.lns-lv{position:fixed;inset:0;z-index:2147483000;isolation:isolate;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:#141316;animation:lnsLvIn .45s cubic-bezier(.16,1,.3,1)}
+@keyframes lnsLvIn{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(150% at 50% 50%)}}
+.lns-lv__video{display:block;width:min(1280px,92vw);max-height:86vh;aspect-ratio:16/9;border-radius:18px;background:#2b2b2b;box-shadow:0 30px 80px rgba(0,0,0,.5);
   animation:lnsLvUp .5s cubic-bezier(.16,1,.3,1)}
 .lns-lv.is-tall .lns-lv__video{width:auto;height:min(86vh,calc(92vw * 16 / 9));aspect-ratio:9/16}
-@keyframes lnsLvUp{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes lnsLvUp{from{transform:translateY(24px) scale(.96)}to{transform:none}}
 .lns-lv__x{position:absolute;top:18px;right:18px;width:46px;height:46px;border-radius:50%;border:1px solid rgba(243,239,233,.25);
   background:rgba(243,239,233,.08);color:#f3efe9;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .lns-lv__x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
