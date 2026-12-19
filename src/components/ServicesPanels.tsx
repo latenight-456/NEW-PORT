@@ -507,10 +507,26 @@ const CSS = `
     height:calc(100vh - var(--sp-top) - 12px);height:calc(100svh - var(--sp-top) - 12px)}
   .lns-sp__panel{flex:none;height:var(--sp-closed);transition:height .55s var(--sp-e),border-color .3s}
   .lns-sp__panel.is-on{height:calc(100% - (var(--n) - 1) * (var(--sp-closed) + var(--sp-gap)))}
-  .lns-sp__vt{writing-mode:horizontal-tb;transform:none;left:60px;top:20px;bottom:auto;font-size:24px}
-  .lns-sp__num{top:26px}
-  .lns-sp__body{left:20px;bottom:20px;width:calc(100% - 40px)}
-  .lns-sp__shot{left:20px;top:64px;width:calc(100% - 40px)}
+  /* each card is a tidy column: title row on top (same in both states), then the work in a frame, then the copy */
+  .lns-sp__panel{display:flex;flex-direction:column;overflow:hidden;padding:calc(var(--sp-closed) - 2px) 16px 0}
+  .lns-sp__panel.is-on{padding-bottom:16px}
+  .lns-sp__vt{writing-mode:horizontal-tb;transform:none;left:56px;top:0;bottom:auto;height:var(--sp-closed);display:flex;align-items:center;font-size:22px}
+  .is-on .lns-sp__vt{opacity:1}
+  .lns-sp__num{left:18px;top:0;height:var(--sp-closed);display:flex;align-items:center}
+  .is-on .lns-sp__num{color:var(--sp-red)}
+  .lns-sp__media{position:relative;inset:auto;flex:1 1 auto;min-height:0;margin:0 0 14px;border-radius:12px;background:rgba(40,39,42,.06);
+    opacity:0;transition:opacity .35s var(--sp-e)}
+  .is-on .lns-sp__media{opacity:1;transition:opacity .45s .2s var(--sp-e)}
+  .lns-sp__media::after{display:none}
+  .lns-sp__shot{left:0;top:0;width:100%;border-radius:12px;box-shadow:none}
+  .lns-sp__body{position:static;flex:none;width:auto;transform:none}
+  .lns-sp__body h3{display:none}
+  .lns-sp__tag{margin:0 0 6px;font-size:16px;font-weight:600;line-height:1.3}
+  .lns-sp__text{margin:0 0 14px;font-size:14px;line-height:1.5}
+  .lns-sp__body ul{display:none}
+  .lns-sp__link{padding:10px 6px 10px 16px;font-size:13px}
+  .lns-sp__arrow{width:26px;height:26px}
+  .lns-sp__sel{display:none}
   .lns-sp__close{right:16px;top:24px}
   .lns-sp__layer .lns-pb__meter{top:140px}
 }
