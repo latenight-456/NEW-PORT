@@ -18,7 +18,7 @@ const LABELS = { client: "Client", role: "My part", year: "Year", type: "Type", 
 
 // One entry per project. img: a picture in public/images. art: "logo" draws your mark instead of a picture.
 // Anything left "" (or an empty list) is simply not shown. Don't invent results: leave result "" until you have a real one.
-type Case = {
+export type Case = {
   title: string;
   kind: "Website" | "System" | "Flyer" | "Brand identity" | "Video";
   build: BuildKey; // which build it belongs to (puts it first after that build)
@@ -33,7 +33,7 @@ type Case = {
   url: string;
   gallery: string[]; // extra pictures for the case study (public/images/...)
 };
-const CASES: Case[] = [
+export const CASES: Case[] = [
   {
     title: "Benansah Financial Solutions",
     kind: "Website",
@@ -209,7 +209,7 @@ const PATTERN: Slot[][] = [
 const COLS = 6, ROWS = 4;
 const LOGO_COLS: [string, string][] = [["#28272a", "#ed1d04"], ["#ed1d04", "#f3efe9"], ["#f3efe9", "#28272a"]];
 
-function Pic({ c, crop = [50, 50, 1], way = 0, eager = false }: { c: Case; crop?: [number, number, number]; way?: number; eager?: boolean }) {
+export function Pic({ c, crop = [50, 50, 1], way = 0, eager = false }: { c: Case; crop?: [number, number, number]; way?: number; eager?: boolean }) {
   if (c.art === "logo") {
     const [bg, fg] = LOGO_COLS[way % 3];
     return (
@@ -495,7 +495,7 @@ export default function WorkGrid({ from, onCta }: { from?: BuildKey; onCta?: () 
   );
 }
 
-function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from: DOMRect | null; onClose: () => void; onNext: () => void; onCta?: () => void }) {
+export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from: DOMRect | null; onClose: () => void; onNext: () => void; onCta?: () => void }) {
   const c = CASES[i];
   const sheet = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
@@ -629,7 +629,7 @@ function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from: DOMRe
   );
 }
 
-const CSS = `
+export const CSS = `
 .lns-wg{--wg-bg:#141316;--wg-ink:#f3efe9;--wg-muted:rgba(243,239,233,.6);--wg-red:#ed1d04;--wg-paper:#cdc9c3;--wg-e:cubic-bezier(.65,0,.35,1);
   position:relative;height:100vh;height:100dvh;overflow:hidden;background:var(--wg-bg);color:var(--wg-ink);cursor:grab;
   font-family:var(--lns-body, system-ui, sans-serif);user-select:none;-webkit-user-select:none}

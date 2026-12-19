@@ -1,5 +1,6 @@
 import React from "react";
 import ProcessBuild from "./ProcessBuild";
+import WorkAlbum from "./WorkAlbum";
 
 /* Late Night Studio: Work section.
    Honest "under construction" header + the case studies being written,
@@ -32,6 +33,7 @@ export default function WorkInProgress() {
         <p className="lns-wip__next">Meanwhile, here is how every site gets built. Scroll.</p>
       </section>
       <ProcessBuild build="web" tabs={false} />
+      <WorkAlbum />
     </div>
   );
 }
