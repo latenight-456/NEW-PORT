@@ -517,7 +517,7 @@ const CSS = `
 @media (max-width:820px){
   .lns-sp{padding:64px 16px}
   /* pinned stack: one open card fills what the closed ones leave; the track adds a stretch of scroll per card */
-  .lns-sp{--sp-top:76px;--sp-closed:72px;--sp-gap:8px}
+  .lns-sp{--sp-top:76px;--sp-closed:64px;--sp-gap:6px}
   .lns-sp__track{position:relative;height:calc(100vh - var(--sp-top) - 12px + (var(--n) - 1) * 55vh);height:calc(100svh - var(--sp-top) - 12px + (var(--n) - 1) * 55svh)}
   .lns-sp__row{position:sticky;top:var(--sp-top);flex-direction:column;gap:var(--sp-gap);
     height:calc(100vh - var(--sp-top) - 12px);height:calc(100svh - var(--sp-top) - 12px)}
@@ -538,7 +538,8 @@ const CSS = `
   .lns-sp__body{position:static;flex:none;width:auto;transform:none}
   .lns-sp__body h3{display:none}
   .lns-sp__tag{margin:0 0 6px;font-size:16px;font-weight:600;line-height:1.3}
-  .lns-sp__text{margin:0 0 14px;font-size:14px;line-height:1.5}
+  .lns-sp__tag{margin-bottom:12px}
+  .lns-sp__text{display:none}
   .lns-sp__body ul{display:none}
   .lns-sp__link{padding:10px 6px 10px 16px;font-size:13px}
   .lns-sp__arrow{width:26px;height:26px}
@@ -556,6 +557,11 @@ const CSS = `
     box-shadow:0 4px 12px rgba(0,0,0,.25)}
   .lns-sp__close{right:16px;top:24px}
   .lns-sp__layer .lns-pb__meter{top:140px}
+}
+/* tall phones have room for the one-line description too */
+@media (max-width:820px) and (min-height:760px){
+  .lns-sp__tag{margin-bottom:6px}
+  .lns-sp__text{display:block;margin:0 0 14px;font-size:14px;line-height:1.5}
 }
 @media (prefers-reduced-motion:reduce){
   .lns-sp *,.lns-sp__layer{transition:none!important;animation:none!important}
