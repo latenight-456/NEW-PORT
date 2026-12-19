@@ -316,7 +316,6 @@ h1 {
   vertical-align: middle;
 }
 .pill:hover {
-  transform: rotate(-3deg) scale(1.08);
   background: #ff4500;
 }
 .pill:focus-visible {
@@ -362,7 +361,7 @@ h1 {
   animation: pillPlayPulse 2.4s ease-in-out infinite;
 }
 .pill-play svg { width: 18px; height: 18px; fill: currentColor; margin-left: 2px; }
-.pill:hover .pill-play { animation: none; transform: scale(1.1); }
+.pill:hover .pill-play { animation: none; }
 @keyframes pillPlayPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(26,26,26,.35); }
   50% { box-shadow: 0 0 0 5px rgba(26,26,26,0); }
@@ -553,7 +552,7 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
             </span>
             <span className="line">
               Designing{" "}
-              <span className="pill-wrap">
+              <span className="pill-wrap" data-no-construct>
                 <button
                   type="button"
                   className="pill"
