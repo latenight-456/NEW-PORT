@@ -301,6 +301,7 @@ export default function LightsOut() {
     const pickHead = (px: number, py: number) => {
       for (const el of document.elementsFromPoint(px, py)) {
         if (el.closest(".lns-lo")) continue;
+        if (el.closest("[data-no-construct]")) return null;
         const h = el.closest?.(CONSTRUCT) as HTMLElement | null;
         if (h && visible(h) && parseFloat(getComputedStyle(h).fontSize) >= MIN_SIZE) return constructable(h) ? h : null;
         // an opaque layer (a modal, the full-screen build) covers whatever is underneath: stop looking

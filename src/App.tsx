@@ -18,8 +18,7 @@ const BLACKBURN_URL = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/B
 export default function App() {
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try {
-      const saved = localStorage.getItem("latenight_theme");
-      if (saved === "light" || saved === "dark") return saved;
+      localStorage.removeItem("latenight_theme"); // dark mode was retired: the site is always light
     } catch (_) {}
     return "light";
   });
