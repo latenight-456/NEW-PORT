@@ -23,6 +23,8 @@ const SERVICES: {
   image?: string; // optional photo/render URL, fills the panel. Empty = the drawn artwork below is used
   screen?: string; // optional screenshot of finished work, shown in a browser window at the top of the panel
   video?: string; // optional video of finished work (.mp4), fills the panel, plays muted on a loop
+  thumb: string; // phones: the picture that fills the right side of the closed card
+  thumbPos?: string; // which part of the thumb picture to show (CSS object-position), default "center"
 }[] = [
   {
     title: "Websites",
@@ -31,6 +33,8 @@ const SERVICES: {
     tags: ["Business sites", "E-commerce", "Landing pages"],
     build: "web",
     screen: "/images/website-benansah.png", // Benansah Financial Solutions
+    thumb: "/images/website-benansah.png",
+    thumbPos: "left top",
   },
   {
     title: "Systems",
@@ -39,6 +43,8 @@ const SERVICES: {
     tags: ["Dashboards", "Bookings & inventory", "Automations"],
     build: "system",
     screen: "/images/system-merchsales.png", // MerchSales performance dashboard
+    thumb: "/images/system-merchsales.png",
+    thumbPos: "left top",
   },
   {
     title: "Branding",
@@ -46,6 +52,8 @@ const SERVICES: {
     text: "Logos and visual identities, with the files and guidelines to use them the same way everywhere.",
     tags: ["Logo design", "Visual identity", "Guidelines"],
     build: "logo",
+    thumb: "/images/yetoda-01.jpg", // Yetoda identity
+    thumbPos: "center 8%",
   },
   {
     title: "Graphic design",
@@ -54,6 +62,8 @@ const SERVICES: {
     tags: ["Flyers", "Banners", "Social graphics"],
     build: "flyer",
     image: "/images/flyer-tropic.jpg", // the same flyer the build makes
+    thumb: "/images/flyer-tropic.jpg",
+    thumbPos: "center 30%",
   },
   {
     title: "Video editing",
@@ -62,6 +72,8 @@ const SERVICES: {
     tags: ["Reels & TikTok", "Promos", "Event films"],
     build: "video",
     video: "", // optional: a finished video of yours (e.g. "/videos/showreel.mp4"); plays muted in the panel
+    thumb: "/video/launch-poster.png", // the studio launch film
+    thumbPos: "center 40%",
   },
 ];
 const LINK_BUILD = "Watch it get built";
@@ -323,6 +335,9 @@ export default function ServicesPanels() {
                   <Art kind={i} />
                 )}
               </div>
+              <span className="lns-sp__thumb" aria-hidden="true">
+                <img src={s.thumb} alt="" loading="lazy" style={{ objectPosition: s.thumbPos || "center" }} />
+              </span>
               <span className="lns-sp__num">{String(i + 1).padStart(2, "0")}</span>
               <span className="lns-sp__vt" aria-hidden="true">{s.title}</span>
               {/* the whole closed panel is one button: tap or Tab opens it */}
@@ -440,6 +455,7 @@ const CSS = `
 .lns-sp__art .skel{stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-dasharray:4 4;opacity:.9}
 .lns-sp__art .sheet{fill:#e6e3de;stroke:currentColor;stroke-width:1.4}
 
+.lns-sp__thumb{display:none}
 .lns-sp__num{position:absolute;left:22px;top:22px;font:12px/1 var(--sp-mono);color:var(--sp-muted)}
 .lns-sp__vt{position:absolute;left:22px;bottom:26px;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;
   font-family:var(--lns-display, system-ui, sans-serif);font-size:clamp(20px,2vw,26px);line-height:1;transition:opacity .25s}
@@ -501,7 +517,7 @@ const CSS = `
 @media (max-width:820px){
   .lns-sp{padding:64px 16px}
   /* pinned stack: one open card fills what the closed ones leave; the track adds a stretch of scroll per card */
-  .lns-sp{--sp-top:76px;--sp-closed:64px;--sp-gap:8px}
+  .lns-sp{--sp-top:76px;--sp-closed:72px;--sp-gap:8px}
   .lns-sp__track{position:relative;height:calc(100vh - var(--sp-top) - 12px + (var(--n) - 1) * 55vh);height:calc(100svh - var(--sp-top) - 12px + (var(--n) - 1) * 55svh)}
   .lns-sp__row{position:sticky;top:var(--sp-top);flex-direction:column;gap:var(--sp-gap);
     height:calc(100vh - var(--sp-top) - 12px);height:calc(100svh - var(--sp-top) - 12px)}
@@ -527,6 +543,17 @@ const CSS = `
   .lns-sp__link{padding:10px 6px 10px 16px;font-size:13px}
   .lns-sp__arrow{width:26px;height:26px}
   .lns-sp__sel{display:none}
+  /* closed cards: the work fills the right side of the bar, fading in behind the title */
+  .lns-sp__thumb{display:block;position:absolute;top:0;right:0;width:58%;height:var(--sp-closed);overflow:hidden;
+    border-radius:0 17px 17px 0;transition:opacity .35s var(--sp-e)}
+  .lns-sp__thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .lns-sp__thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--sp-paper) 0%,color-mix(in srgb,var(--sp-paper) 55%,transparent) 38%,transparent 75%)}
+  .is-on .lns-sp__thumb{opacity:0}
+  .lns-sp__vt,.lns-sp__num{z-index:1}
+  /* a small arrow on closed cards says "tap to open" */
+  .lns-sp__panel:not(.is-on)::after{content:"";position:absolute;right:16px;top:calc(var(--sp-closed) / 2 - 15px);width:30px;height:30px;border-radius:50%;
+    background:var(--sp-ink) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") center/14px no-repeat;
+    box-shadow:0 4px 12px rgba(0,0,0,.25)}
   .lns-sp__close{right:16px;top:24px}
   .lns-sp__layer .lns-pb__meter{top:140px}
 }
