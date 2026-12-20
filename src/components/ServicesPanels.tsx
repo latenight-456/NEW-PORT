@@ -1,5 +1,13 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import WorkAlbum from "./WorkAlbum";
+// after a build sequence: the album again, with only the work of that service (a service with no entry gets none)
+const WORK_OF: Partial<Record<BuildKey, { kinds: string[]; title: string }>> = {
+  web: { kinds: ["Website", "System"], title: "Sites I built." },
+  system: { kinds: ["System", "Website"], title: "Systems I built." },
+  logo: { kinds: ["Brand identity", "Packaging"], title: "Brands I made." },
+  flyer: { kinds: ["Flyer"], title: "Flyers I made." },
+};
 import ProcessBuild, { BuildKey, MARK_D, MARK_VB, NightShot, SKELETON } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
 
@@ -400,7 +408,7 @@ export default function ServicesPanels() {
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
-            <ProcessBuild build={open.key} tabs onCta={close} />
+            <ProcessBuild build={open.key} tabs onCta={close} after={(k) => (WORK_OF[k] ? <WorkAlbum key={k} kinds={WORK_OF[k]!.kinds} title={WORK_OF[k]!.title} /> : null)} />
           </div>,
           document.body
         )}

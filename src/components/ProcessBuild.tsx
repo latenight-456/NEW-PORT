@@ -1287,7 +1287,12 @@ const SCENES: { key: Key; tab: string; intro: string; ask: string; reply: string
 
 /* build: which build to play first. tabs: show the Website / System / Logo / Flyer / Video switcher.
    onCta: called before the contact overlay opens (the services panels use it to close the full-screen build). */
-export default function ProcessBuild({ build = "web", tabs = true, onCta }: { build?: Key; tabs?: boolean; onCta?: () => void } = {}) {
+export default function ProcessBuild({
+  build = "web",
+  tabs = true,
+  onCta,
+  after,
+}: { build?: Key; tabs?: boolean; onCta?: () => void; after?: (key: Key) => React.ReactNode } = {}) {
   const secRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const numRef = useRef<HTMLSpanElement>(null);
@@ -1424,6 +1429,7 @@ export default function ProcessBuild({ build = "web", tabs = true, onCta }: { bu
   cls += ` at${step}`;
 
   return (
+    <>
     <section
       ref={secRef}
       className={"lns-pb" + (reduced ? " is-static" : "")}
@@ -1584,6 +1590,8 @@ export default function ProcessBuild({ build = "web", tabs = true, onCta }: { bu
         )}
       </div>
     </section>
+    {after?.(key)}
+    </>
   );
 }
 

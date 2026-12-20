@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CASES, CaseStudy, Pic, CSS as CASE_CSS } from "./WorkGrid";
 
@@ -19,8 +19,6 @@ const STEP = 18; // scroll per page flip, in % of the screen height (higher = sl
 
 // one page per project: its cover picture
 type Page = { ci: number; src?: string };
-const PAGES: Page[] = CASES.map((_, ci) => ({ ci }));
-const N = PAGES.length;
 
 // the nearest ancestor that scrolls, or null for the window
 const scroller = (el: HTMLElement | null): HTMLElement | null => {
@@ -31,7 +29,14 @@ const scroller = (el: HTMLElement | null): HTMLElement | null => {
   return null;
 };
 
-export default function WorkAlbum() {
+/* kinds: show only projects of these kinds (e.g. ["Flyer"]); title/hint replace the defaults.
+   The services build sequences use this to end with just the matching work. */
+export default function WorkAlbum({ kinds, title = TITLE, hint = HINT }: { kinds?: string[]; title?: string; hint?: string } = {}) {
+  const PAGES = useMemo<Page[]>(
+    () => CASES.map((c, ci) => ({ ci, kind: c.kind })).filter((p) => !kinds || kinds.includes(p.kind)).map(({ ci }) => ({ ci })),
+    [kinds?.join("|")]
+  );
+  const N = Math.max(1, PAGES.length);
   const sec = useRef<HTMLElement>(null);
   const pages = useRef<(HTMLButtonElement | null)[]>([]);
   const pos = useRef({ f: 0, target: 0, drag: null as null | { x: number; moved: boolean } });
@@ -52,7 +57,12 @@ export default function WorkAlbum() {
   };
   const scrollBy_ = (dy: number, smooth = false) => {
     const { s } = geo();
-    (s || window).scrollBy({ top: dy, behavior: smooth ? "smooth" : "auto" });
+    (s || window).scrollBy({ top: dy, behavior: smooth ? "smooth" : ("instant" as ScrollBehavior) });
+  };
+  // the page position right now, straight from the scroll (the render loop may not have caught up yet)
+  const at = () => {
+    const { scrolled, top, per } = geo();
+    return Math.max(0, Math.min(N - 1, (scrolled - top) / Math.max(1, per)));
   };
   const goTo = (k: number) => {
     const { s, top, per } = geo();
@@ -95,11 +105,12 @@ export default function WorkAlbum() {
     };
     tick();
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [N]);
 
   // sideways wheel, drag and swipe all turn into scrolling, so there is one position to follow
   useEffect(() => {
-    const el = sec.current!;
+    const el = sec.current;
+    if (!el) return;
     const stage = el.querySelector(".lns-wb__stage") as HTMLElement;
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
@@ -108,7 +119,7 @@ export default function WorkAlbum() {
       scrollBy_((e.deltaX / 110) * per);
     };
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || e.pointerType === "touch") return; // fingers are handled by the touch handlers below
       pos.current.drag = { x: e.clientX, moved: false };
     };
     const onMove = (e: PointerEvent) => {
@@ -131,19 +142,74 @@ export default function WorkAlbum() {
         setTimeout(() => (pos.current.drag = null), 0); // swallow the click that ends a drag
       } else pos.current.drag = null;
     };
+    /* phones: a sideways swipe flips pages, an up/down swipe scrolls the page as usual (which also flips).
+       The swipe follows the finger, then settles on a page, carrying on a little with a fast flick. */
+    let t: null | { x: number; y: number; lx: number; lt: number; v: number; axis: "" | "x" | "y"; from: number } = null;
+    const onTStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return (t = null);
+      const p = e.touches[0];
+      t = { x: p.clientX, y: p.clientY, lx: p.clientX, lt: performance.now(), v: 0, axis: "", from: at() };
+    };
+    const onTMove = (e: TouchEvent) => {
+      if (!t || e.touches.length !== 1) return;
+      const p = e.touches[0];
+      const dx = p.clientX - t.x, dy = p.clientY - t.y;
+      if (!t.axis) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        t.axis = Math.abs(dx) > Math.abs(dy) * 1.1 ? "x" : "y";
+        if (t.axis === "x") {
+          pos.current.drag = { x: p.clientX, moved: true };
+          stage.classList.add("is-dragging");
+        }
+      }
+      if (t.axis !== "x") return;
+      e.preventDefault(); // the page must not scroll sideways or bounce while flipping
+      const now = performance.now();
+      t.v = (p.clientX - t.lx) / Math.max(1, now - t.lt);
+      t.lx = p.clientX;
+      t.lt = now;
+      const W = pages.current[0]?.offsetWidth || 300;
+      const { per } = geo();
+      const want = Math.max(0, Math.min(N - 1, t.from - dx / (W * 0.55)));
+      scrollBy_((want - at()) * per);
+    };
+    const onTEnd = () => {
+      if (!t) return;
+      if (t.axis === "x") {
+        stage.classList.remove("is-dragging");
+        // a quick flick or a swipe of more than ~40px always moves at least one page in its direction
+        const now = at(), total = t.lx - t.x, fast = Math.abs(t.v) > 0.35;
+        let k = Math.round(now);
+        if (fast || Math.abs(total) > 40) {
+          const d = -Math.sign(fast ? t.v : total);
+          k = d > 0 ? Math.max(k, Math.floor(now + 0.001) + 1) : Math.min(k, Math.ceil(now - 0.001) - 1);
+        }
+        goTo(k);
+        setTimeout(() => (pos.current.drag = null), 0); // swallow the tap that ends a swipe
+      }
+      t = null;
+    };
+    stage.addEventListener("touchstart", onTStart, { passive: true });
+    stage.addEventListener("touchmove", onTMove, { passive: false });
+    stage.addEventListener("touchend", onTEnd);
+    stage.addEventListener("touchcancel", onTEnd);
     stage.addEventListener("wheel", onWheel, { passive: false });
     stage.addEventListener("pointerdown", onDown);
     addEventListener("pointermove", onMove);
     addEventListener("pointerup", onUp);
     addEventListener("pointercancel", onUp);
     return () => {
+      stage.removeEventListener("touchstart", onTStart);
+      stage.removeEventListener("touchmove", onTMove);
+      stage.removeEventListener("touchend", onTEnd);
+      stage.removeEventListener("touchcancel", onTEnd);
       stage.removeEventListener("wheel", onWheel);
       stage.removeEventListener("pointerdown", onDown);
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onUp);
     };
-  }, []);
+  }, [N]);
 
   // arrow keys flip while the album fills the screen
   useEffect(() => {
@@ -164,14 +230,15 @@ export default function WorkAlbum() {
     else goTo(i);
   };
 
-  const page = PAGES[cur];
+  if (!PAGES.length) return null;
+  const page = PAGES[Math.min(cur, PAGES.length - 1)];
   const c = CASES[page.ci];
   return (
-    <section ref={sec} className="lns-wb" style={{ height: `calc(100vh + ${(N - 1) * STEP}vh)` }} aria-label={TITLE}>
+    <section ref={sec} className="lns-wb" style={{ height: `calc(100vh + ${(N - 1) * STEP}vh)` }} aria-label={title}>
       <style>{CSS}</style>
       <div className="lns-wb__pin">
         <header className="lns-wb__head">
-          <h2>{TITLE}</h2>
+          <h2>{title}</h2>
         </header>
         <div className="lns-wb__stage" aria-roledescription="carousel">
           {PAGES.map((pg, i) => {
@@ -213,14 +280,17 @@ export default function WorkAlbum() {
               </svg>
             </button>
           </div>
-          <p className="lns-wb__hint">{HINT}</p>
+          <p className="lns-wb__hint">{hint}</p>
         </div>
       </div>
       {open &&
         createPortal(
           <div className="lns-wb__host">
             <style>{CASE_CSS}</style>
-            <CaseStudy key={open.i} i={open.i} from={open.from} onClose={() => setOpen(null)} onNext={() => setOpen({ i: (open.i + 1) % CASES.length, from: null })} />
+            <CaseStudy key={open.i} i={open.i} from={open.from} onClose={() => setOpen(null)} onNext={() => {
+              const k = PAGES.findIndex((pg) => pg.ci === open.i);
+              setOpen({ i: PAGES[(k + 1) % PAGES.length].ci, from: null });
+            }} />
           </div>,
           document.body
         )}
@@ -237,7 +307,7 @@ const CSS = `
 .lns-wb__head h2{margin:0;font-family:var(--lns-display, inherit);font-size:clamp(34px,5vw,56px);line-height:1;letter-spacing:.02em}
 .lns-wb__head p{margin:8px 0 0;font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--wb-muted)}
 .lns-wb__stage{position:relative;width:100%;height:min(48vh,calc(min(56vw,600px) * .72));perspective:1500px;perspective-origin:50% 45%;
-  display:flex;align-items:center;justify-content:center;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+  display:flex;align-items:center;justify-content:center;touch-action:pan-y pinch-zoom;cursor:grab;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .lns-wb__stage.is-dragging,.lns-wb__stage.is-dragging *{cursor:grabbing}
 .lns-wb__page{--shade:0;position:absolute;left:50%;top:50%;width:min(56vw,600px,calc(48vh / .72));aspect-ratio:1/.72;margin:0;padding:0;border:0;
   translate:-50% -50%;border-radius:16px;overflow:hidden;background:#e9e5df;cursor:pointer;transform-style:preserve-3d;will-change:transform;
@@ -262,7 +332,7 @@ const CSS = `
 .lns-wb__ctrl .lns-wb__open:hover{background:#c81803!important}
 .lns-wb__ctrl button:focus-visible{outline:2px solid var(--wb-red);outline-offset:3px}
 .lns-wb__hint{margin:0;font-size:13px;color:var(--wb-muted)}
-.lns-wb__host{--wg-bg:#141316;--wg-ink:#f3efe9;--wg-muted:rgba(243,239,233,.6);--wg-red:#ed1d04;--wg-paper:#cdc9c3;--wg-e:cubic-bezier(.65,0,.35,1);font-family:var(--lns-body, system-ui, sans-serif)}
+.lns-wb__host{position:relative;z-index:1000;--wg-bg:#141316;--wg-ink:#f3efe9;--wg-muted:rgba(243,239,233,.6);--wg-red:#ed1d04;--wg-paper:#cdc9c3;--wg-e:cubic-bezier(.65,0,.35,1);font-family:var(--lns-body, system-ui, sans-serif)}
 @media (max-width:720px){
   .lns-wb__page{width:min(74vw,calc(40vh / .72))}
   .lns-wb__stage{height:min(40vh,calc(74vw * .72))}
