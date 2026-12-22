@@ -1310,6 +1310,8 @@ export default function ProcessBuild({
   const typedRef = useRef<{ on: HTMLElement; off: HTMLElement; text: string; a: number; b: number; n: number }[]>([]);
   const paintRef = useRef<() => void>(() => {});
   const [shot, setShot] = useState(false); // the real screenshot loaded
+  const [touch, setTouch] = useState(false); // phones say "swipe", mice say "scroll"
+  const qRef = useRef(0); // the playhead, readable outside the effect (the scroll cue uses it)
   const scene = SCENES.find((s) => s.key === key)!;
   const steps = [...scene.steps, LAST];
 
@@ -1351,7 +1353,9 @@ export default function ProcessBuild({
     let lastStep = -2;
     const paint = () => {
       const k = keyRef.current;
+      qRef.current = q;
       pin.style.setProperty("--q", q.toFixed(4));
+      pin.classList.toggle("cue-start", q < 0.1);
       pin.classList.toggle("shot-in", q > (SHOT_IN[k] ?? 99)); // the demo under a finished screenshot can go
       const s = q <= 0.02 ? -1 : Math.min(N - 1, Math.floor(q));
       if (s !== lastStep) {
@@ -1385,14 +1389,28 @@ export default function ProcessBuild({
       paint();
       if (q !== target) raf = requestAnimationFrame(loop);
     };
+    // the scroll cue: it shows at the start (CSS, from --q) and comes back whenever someone
+    // stops mid-build for a few seconds, so nobody is left staring at a page that waits for them
+    let idle = 0;
+    const settle = () => {
+      pin.classList.remove("is-idle");
+      clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        const r = sec.getBoundingClientRect();
+        const pinned = r.top <= 1 && r.bottom >= window.innerHeight - 1;
+        if (pinned && target > 0.15 && target < N - 1) pin.classList.add("is-idle");
+      }, 3200);
+    };
     const read = () => {
       const r = sec.getBoundingClientRect();
       const total = r.height - window.innerHeight;
       const p = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
       target = p * N;
+      settle();
       if (!raf) raf = requestAnimationFrame(loop);
     };
 
+    setTouch(window.matchMedia("(pointer: coarse)").matches);
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(pin);
@@ -1409,6 +1427,7 @@ export default function ProcessBuild({
     window.addEventListener("resize", read);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(idle);
       ro.disconnect();
       document.removeEventListener("scroll", read, { capture: true });
       window.removeEventListener("resize", read);
@@ -1416,6 +1435,22 @@ export default function ProcessBuild({
   }, []);
 
   const skip = () => secRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  // tapping the scroll cue plays the next step for you (scrolls to where it finishes)
+  const next = () => {
+    const sec = secRef.current;
+    if (!sec) return;
+    let box: HTMLElement | null = sec.parentElement;
+    while (box && box !== document.body) {
+      const oy = getComputedStyle(box).overflowY;
+      if ((oy === "auto" || oy === "scroll") && box.scrollHeight > box.clientHeight) break;
+      box = box.parentElement;
+    }
+    const scroller = box && box !== document.body ? box : (document.scrollingElement as HTMLElement);
+    const r = sec.getBoundingClientRect();
+    const total = r.height - window.innerHeight;
+    const to = Math.min(N - 1, Math.floor(qRef.current + 0.05) + 1);
+    scroller.scrollBy({ top: (to / N) * total + r.top, behavior: "smooth" });
+  };
   // a new tab starts its build from the beginning
   const pick = (k: Key) => {
     if (k === key) return;
@@ -1580,6 +1615,19 @@ export default function ProcessBuild({
             </div>
           ))}
         </div>
+        {!reduced && (
+          <button type="button" className="lns-pb__cue" onClick={next} aria-label="Play the next step of the build">
+            <span className="lns-pb__cue-ico" aria-hidden="true">
+              {touch ? (
+                <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="5" /><path className="w" d="M12 7v3" /></svg>
+              )}
+            </span>
+            <span className="lns-pb__cue-a">{touch ? "Swipe up to build it" : "Scroll to build it"}</span>
+            <span className="lns-pb__cue-b">Keep scrolling</span>
+          </button>
+        )}
         {!reduced && (
           <button type="button" className="lns-pb__skip" onClick={skip}>
             Skip the build
@@ -1822,10 +1870,38 @@ const CSS = `
 .lns-pb__skip:hover{background:var(--pb-ink);color:var(--pb-paper)}
 .lns-pb__pin.at7 .lns-pb__skip{opacity:0;pointer-events:none}
 
+/* ---- scroll cue: the stage starts empty and waits for a scroll, so say so ---- */
+.lns-pb__cue{position:absolute;left:50%;bottom:clamp(24px,5vh,48px);z-index:4;display:inline-flex;align-items:center;gap:10px;
+  font:500 13px/1 var(--lns-body, system-ui, sans-serif);color:var(--pb-paper);background:var(--pb-ink);border:0;border-radius:999px;padding:10px 18px 10px 12px;cursor:pointer;
+  --cue:calc(1 - clamp(0, calc((var(--q) - .04) / .12), 1));
+  opacity:var(--cue);transform:translate(-50%, calc((1 - var(--cue)) * 12px));pointer-events:none;
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.45);transition:background .25s}
+.lns-pb__pin.cue-start .lns-pb__cue{pointer-events:auto}
+.lns-pb__cue:hover{background:var(--pb-red)}
+.lns-pb__cue:focus-visible{outline:2px solid var(--pb-red);outline-offset:3px}
+.lns-pb__cue-ico{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb, var(--pb-paper) 16%, transparent)}
+.lns-pb__cue-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lns-pb__cue-ico .w{animation:lnsPbWheel 1.6s var(--e) infinite}
+.lns-pb__cue-ico svg:not(:has(.w)){animation:lnsPbNudge 1.6s var(--e) infinite}
+@keyframes lnsPbWheel{0%{transform:translateY(0);opacity:1}60%{transform:translateY(5px);opacity:0}100%{transform:translateY(0);opacity:0}}
+@keyframes lnsPbNudge{0%,100%{transform:translateY(2px)}50%{transform:translateY(-3px)}}
+.lns-pb__cue-b{display:none}
+/* stopped mid-build for a few seconds: it comes back and says "keep scrolling" */
+.lns-pb__pin.is-idle .lns-pb__cue{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity .5s var(--e),transform .5s var(--e),background .25s}
+.lns-pb__pin.is-idle .lns-pb__cue-a{display:none}
+.lns-pb__pin.is-idle .lns-pb__cue-b{display:inline}
+.lns-pb__pin.at7 .lns-pb__cue{opacity:0!important;pointer-events:none!important}
+/* the first point on the stage pulses while it waits, so the empty page reads as "about to start" */
+.point::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid var(--pb-red);
+  opacity:calc(1 - clamp(0, calc(var(--q) / .05), 1));animation:lnsPbPing 1.8s var(--e) infinite}
+@keyframes lnsPbPing{0%{transform:scale(.6)}80%,100%{transform:scale(2.2);border-color:transparent}}
+
 @media (max-width:720px){
   .lns-pb__caps{width:calc(100% - 32px);bottom:84px;height:120px}
   .lns-pb__cap p:last-child{font-size:14px}
   .lns-pb__skip{left:16px;right:auto;bottom:28px}
+  .lns-pb__cue{left:auto;right:16px;bottom:28px;transform:translateY(calc((1 - var(--cue)) * 12px))}
+  .lns-pb__pin.is-idle .lns-pb__cue{transform:none}
   .lns-pb__intro{font-size:14px;max-width:180px}
   .note{left:30px;top:-50px}
 }
@@ -2340,5 +2416,5 @@ const CSS = `
   display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px}
 .lns-pb.is-static .lns-pb__cap{position:relative;opacity:1;filter:none;transform:none}
 .lns-pb.is-static .btn1{pointer-events:auto}
-@media (prefers-reduced-motion:reduce){.lns-pb *{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.lns-pb *{transition:none!important}.point::after{display:none}}
 `;
