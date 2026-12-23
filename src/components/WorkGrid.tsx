@@ -26,6 +26,7 @@ export type Case = {
   client: string;
   role: string;
   img?: string;
+  video?: string; // optional short silent loop: plays in the case study instead of img, with img as its poster. Use VIDEO_CDN + a file in public/video (see LaunchVideo for why)
   art?: "logo";
   brief: string;
   did: string[];
@@ -33,6 +34,9 @@ export type Case = {
   url: string;
   gallery: string[]; // extra pictures for the case study (public/images/...)
 };
+// Case study loops are served from jsDelivr: phones (iPhones above all) only play video from a host that answers byte-range
+// requests, and the AI Studio host does not. @main is safe because a loop's file name is never reused: give a new loop a new name.
+const VIDEO_CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/public/video/";
 export const CASES: Case[] = [
   {
     title: "Benansah Financial Solutions",
@@ -87,6 +91,7 @@ export const CASES: Case[] = [
     client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-bluewave.jpg",
+    video: VIDEO_CDN + "bluewave-loop.mp4",
     brief: "A concept launch site for a co-working space opening its 2026 cohort. Live cursors sell the community feel, and the page ends in a membership application.",
     did: ["Multiplayer-cursor hero", "Membership tiers and features", "Apply-for-a-seat form"],
     result: "",
@@ -101,6 +106,7 @@ export const CASES: Case[] = [
     client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-atelierplan.jpg",
+    video: VIDEO_CDN + "atelierplan-loop.mp4",
     brief: "A concept product: upload floor plans and blueprints, get a 3D space you can rotate, cut open and furnish, with an AI copilot that suggests layout changes.",
     did: ["Scroll-driven 3D house landing page", "Floor plan import and 3D studio", "Furniture library and AI layout copilot"],
     result: "",
@@ -1680,7 +1686,11 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
           {LABELS.cue}
         </p>
         <div ref={hero} className="lns-wg__hero" style={{ aspectRatio: String(aspect) }}>
-          <Pic c={c} crop={c.kind === "Flyer" ? [50, 35, 1] : [50, 20, 1]} way={0} eager />
+          {c.video && !reduce ? (
+            <video src={c.video} poster={c.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+          ) : (
+            <Pic c={c} crop={c.kind === "Flyer" ? [50, 35, 1] : [50, 20, 1]} way={0} eager />
+          )}
         </div>
         <div className="lns-wg__body">
           <div>
@@ -1823,7 +1833,7 @@ export const CSS = `
 @keyframes lnsWgUp{from{opacity:0;transform:translateY(18px)}}
 .lns-wg__cue{margin:0 0 14px;font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--wg-red)}
 .lns-wg__hero{position:relative;width:100%;max-height:68vh;border-radius:20px;overflow:hidden;background:#1d1c1f;transform-origin:0 0;box-shadow:0 30px 70px rgba(40,39,42,.25)}
-.lns-wg__hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lns-wg__hero img,.lns-wg__hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .lns-wg__hero .lns-wg__art svg{width:min(26%,200px)}
 .lns-wg__body{display:grid;grid-template-columns:1fr 260px;gap:clamp(24px,5vw,72px);margin-top:clamp(28px,5vh,48px)}
 .lns-wg__body h3{margin:0 0 24px;font-family:var(--lns-display, system-ui, sans-serif);font-weight:800;font-size:clamp(36px,5.5vw,72px);line-height:.92}
