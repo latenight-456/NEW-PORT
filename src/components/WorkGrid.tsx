@@ -49,7 +49,6 @@ export const CASES: Case[] = [
     gallery: [
       "/images/benansah-01.jpg",
       "/images/benansah-02.jpg",
-      "/images/benansah-03.jpg",
     ],
   },
   {
@@ -64,7 +63,7 @@ export const CASES: Case[] = [
     did: ["Team management screens", "Promoter and member counts per team", "Sync and export"], // TODO: check
     result: "",
     url: "",
-    gallery: [],
+    gallery: ["/images/merchsales-01.jpg", "/images/merchsales-02.jpg", "/images/merchsales-03.jpg", "/images/merchsales-04.jpg"],
   },
   {
     title: "Aduane Boutique",
@@ -107,6 +106,62 @@ export const CASES: Case[] = [
     result: "",
     url: "",
     gallery: ["/images/atelierplan-01.jpg", "/images/atelierplan-02.jpg", "/images/atelierplan-03.jpg"],
+  },
+  {
+    title: "Adinkra Cave",
+    kind: "Website",
+    build: "web",
+    year: "2026",
+    client: "", // TODO: client name, or "Concept (self-initiated)"
+    role: "Design and build",
+    img: "/images/website-adinkra.jpg",
+    brief: "A private three-bedroom stay in Kasoa for couples, families and business guests: a site that sells the place at night and gets people booking on WhatsApp.", // TODO: your words
+    did: ["Hero with date and guest check", "Stay packages with nightly prices", "Photo tour and WhatsApp booking"],
+    result: "",
+    url: "",
+    gallery: ["/images/adinkra-01.jpg", "/images/adinkra-02.jpg", "/images/adinkra-03.jpg"],
+  },
+  {
+    title: "Elique Advertising",
+    kind: "Website",
+    build: "web",
+    year: "2026",
+    client: "", // TODO: "Elique Advertising Ltd", or "Concept (self-initiated)"
+    role: "Design and build",
+    img: "/images/website-elique.jpg",
+    brief: "An outdoor advertising company with billboards across Accra: a site that shows off its prime locations and gets brands to book a board.", // TODO: your words
+    did: ["Full-bleed OWN THE SKYLINE hero", "Billboard inventory by location", "Book-a-board flow"],
+    result: "",
+    url: "",
+    gallery: ["/images/elique-web-01.jpg"],
+  },
+  {
+    title: "CiteCheck",
+    kind: "Website",
+    build: "web",
+    year: "2026",
+    client: "", // TODO: client name, or "Concept (self-initiated)"
+    role: "Design and build",
+    img: "/images/website-citecheck.jpg",
+    brief: "A service that gets brands recommended by ChatGPT, Perplexity and Gemini: a loud, poster-style site that explains AI search and books a free check.", // TODO: your words
+    did: ["Poster-type hero and stats", "Three-step how-it-works", "Free-check and email sign-up"],
+    result: "",
+    url: "",
+    gallery: ["/images/citecheck-01.jpg", "/images/citecheck-02.jpg", "/images/citecheck-03.jpg"],
+  },
+  {
+    title: "Social Command",
+    kind: "System",
+    build: "system",
+    year: "2026",
+    client: "", // TODO: client name, or "Concept (self-initiated)"
+    role: "Design and build",
+    img: "/images/system-socialcommand.jpg",
+    brief: "One dashboard for every social account a studio runs: views, engagement, best times to post and a content calendar, across brands.", // TODO: your words
+    did: ["Cross-platform analytics dashboard", "Multi-brand workspaces", "Content bank, calendar and AI strategist"],
+    result: "",
+    url: "",
+    gallery: [],
   },
   {
     title: "Tropic like it's hot",
