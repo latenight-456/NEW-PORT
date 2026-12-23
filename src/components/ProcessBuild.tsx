@@ -1410,10 +1410,25 @@ export default function ProcessBuild({
       if (!raf) raf = requestAnimationFrame(loop);
     };
 
+    // the scroll cue starts at the bottom, then docks under the progress number and stays there
+    const place = () => {
+      const m = pin.querySelector<HTMLElement>(".lns-pb__meter");
+      if (!m) return;
+      const p = pin.getBoundingClientRect();
+      const r = m.getBoundingClientRect();
+      pin.style.setProperty("--dock-x", `${(r.right - p.left).toFixed(1)}px`);
+      pin.style.setProperty("--dock-y", `${(r.bottom - p.top + 12).toFixed(1)}px`);
+    };
     setTouch(window.matchMedia("(pointer: coarse)").matches);
     fit();
-    const ro = new ResizeObserver(fit);
+    place();
+    const ro = new ResizeObserver(() => {
+      fit();
+      place();
+    });
     ro.observe(pin);
+    const meter = pin.querySelector(".lns-pb__meter");
+    if (meter) ro.observe(meter);
     if (reduce) {
       q = target = N - 1.01; // the finished piece, no pinning, no motion
       paint();
@@ -1625,7 +1640,7 @@ export default function ProcessBuild({
               )}
             </span>
             <span className="lns-pb__cue-a">{touch ? "Swipe up to build it" : "Scroll to build it"}</span>
-            <span className="lns-pb__cue-b">Keep scrolling</span>
+            <span className="lns-pb__cue-b">{touch ? "Keep swiping" : "Keep scrolling"}</span>
           </button>
         )}
         {!reduced && (
@@ -1870,13 +1885,14 @@ const CSS = `
 .lns-pb__skip:hover{background:var(--pb-ink);color:var(--pb-paper)}
 .lns-pb__pin.at7 .lns-pb__skip{opacity:0;pointer-events:none}
 
-/* ---- scroll cue: the stage starts empty and waits for a scroll, so say so ---- */
-.lns-pb__cue{position:absolute;left:50%;bottom:clamp(24px,5vh,48px);z-index:4;display:inline-flex;align-items:center;gap:10px;
+/* ---- scroll cue: the stage starts empty and waits for a scroll, so say so.
+   It starts big at the bottom; once the build moves it glides up and docks under the
+   progress number, and stays there (still tappable: it plays the next step) until the end. ---- */
+.lns-pb__cue{position:absolute;z-index:4;display:inline-flex;align-items:center;gap:10px;white-space:nowrap;
+  left:50%;top:calc(100% - clamp(24px,5vh,48px));transform:translate(-50%,-100%);
   font:500 13px/1 var(--lns-body, system-ui, sans-serif);color:var(--pb-paper);background:var(--pb-ink);border:0;border-radius:999px;padding:10px 18px 10px 12px;cursor:pointer;
-  --cue:calc(1 - clamp(0, calc((var(--q) - .04) / .12), 1));
-  opacity:var(--cue);transform:translate(-50%, calc((1 - var(--cue)) * 12px));pointer-events:none;
-  box-shadow:0 10px 30px -12px rgba(0,0,0,.45);transition:background .25s}
-.lns-pb__pin.cue-start .lns-pb__cue{pointer-events:auto}
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.45);
+  transition:left .7s var(--e),top .7s var(--e),transform .7s var(--e),padding .4s var(--e),background .25s,opacity .3s}
 .lns-pb__cue:hover{background:var(--pb-red)}
 .lns-pb__cue:focus-visible{outline:2px solid var(--pb-red);outline-offset:3px}
 .lns-pb__cue-ico{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb, var(--pb-paper) 16%, transparent)}
@@ -1886,11 +1902,15 @@ const CSS = `
 @keyframes lnsPbWheel{0%{transform:translateY(0);opacity:1}60%{transform:translateY(5px);opacity:0}100%{transform:translateY(0);opacity:0}}
 @keyframes lnsPbNudge{0%,100%{transform:translateY(2px)}50%{transform:translateY(-3px)}}
 .lns-pb__cue-b{display:none}
-/* stopped mid-build for a few seconds: it comes back and says "keep scrolling" */
-.lns-pb__pin.is-idle .lns-pb__cue{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity .5s var(--e),transform .5s var(--e),background .25s}
-.lns-pb__pin.is-idle .lns-pb__cue-a{display:none}
-.lns-pb__pin.is-idle .lns-pb__cue-b{display:inline}
-.lns-pb__pin.at7 .lns-pb__cue{opacity:0!important;pointer-events:none!important}
+/* docked: under the percentage, right edges lined up */
+.lns-pb__pin:not(.cue-start) .lns-pb__cue{left:var(--dock-x, calc(100% - 56px));top:var(--dock-y, 150px);transform:translate(-100%,0);padding:7px 14px 7px 8px;font-size:12px}
+.lns-pb__pin:not(.cue-start) .lns-pb__cue-a{display:none}
+.lns-pb__pin:not(.cue-start) .lns-pb__cue-b{display:inline}
+/* stopped mid-build for a few seconds: it turns red and pulses so it gets noticed again */
+.lns-pb__pin.is-idle .lns-pb__cue{background:var(--pb-red);animation:lnsPbCall 1.4s var(--e) infinite}
+@keyframes lnsPbCall{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--pb-red) 55%, transparent)}100%{box-shadow:0 0 0 14px transparent}}
+/* the build is finished: nothing left to scroll */
+.lns-pb__pin.at7 .lns-pb__cue{opacity:0;pointer-events:none}
 /* the first point on the stage pulses while it waits, so the empty page reads as "about to start" */
 .point::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1.5px solid var(--pb-red);
   opacity:calc(1 - clamp(0, calc(var(--q) / .05), 1));animation:lnsPbPing 1.8s var(--e) infinite}
@@ -1900,8 +1920,7 @@ const CSS = `
   .lns-pb__caps{width:calc(100% - 32px);bottom:84px;height:120px}
   .lns-pb__cap p:last-child{font-size:14px}
   .lns-pb__skip{left:16px;right:auto;bottom:28px}
-  .lns-pb__cue{left:auto;right:16px;bottom:28px;transform:translateY(calc((1 - var(--cue)) * 12px))}
-  .lns-pb__pin.is-idle .lns-pb__cue{transform:none}
+  .lns-pb__pin.cue-start .lns-pb__cue{left:calc(100% - 16px);top:calc(100% - 28px);transform:translate(-100%,-100%)}
   .lns-pb__intro{font-size:14px;max-width:180px}
   .note{left:30px;top:-50px}
 }
@@ -2416,5 +2435,5 @@ const CSS = `
   display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px}
 .lns-pb.is-static .lns-pb__cap{position:relative;opacity:1;filter:none;transform:none}
 .lns-pb.is-static .btn1{pointer-events:auto}
-@media (prefers-reduced-motion:reduce){.lns-pb *{transition:none!important}.point::after{display:none}}
+@media (prefers-reduced-motion:reduce){.lns-pb *{transition:none!important}.point::after{display:none}.lns-pb__cue{transition:none}}
 `;
