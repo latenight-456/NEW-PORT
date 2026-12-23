@@ -71,10 +71,10 @@ export const CASES: Case[] = [
     kind: "Website",
     build: "web",
     year: "2026",
-    client: "", // TODO: client name, or "Concept"
+    client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-aduane.jpg",
-    brief: "An Osu chop bar that serves Ghanaian classics in clay asanka bowls: a site that makes the food look as good as it tastes and gets people ordering ahead for pickup.", // TODO: your words
+    brief: "A concept for an Osu chop bar serving Ghanaian classics in clay asanka bowls. The goal: make the food look as good as it tastes and get people ordering ahead for pickup.",
     did: ["Hover-to-reveal EAT. DRINK. CHILL. hero", "3D asanka platter you can spin and inspect", "Menu with filters and a pickup bag"],
     result: "",
     url: "https://aduane-boutique.ai.studio",
@@ -85,10 +85,10 @@ export const CASES: Case[] = [
     kind: "Website",
     build: "web",
     year: "2026",
-    client: "", // TODO: client name, or "Concept"
+    client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-bluewave.jpg",
-    brief: "A co-working space opening its 2026 cohort: a launch site with live-cursor energy that sells the community and takes membership applications.", // TODO: your words
+    brief: "A concept launch site for a co-working space opening its 2026 cohort. Live cursors sell the community feel, and the page ends in a membership application.",
     did: ["Multiplayer-cursor hero", "Membership tiers and features", "Apply-for-a-seat form"],
     result: "",
     url: "",
@@ -99,10 +99,10 @@ export const CASES: Case[] = [
     kind: "System",
     build: "system",
     year: "2026",
-    client: "", // TODO: client name, or "Concept"
+    client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-atelierplan.jpg",
-    brief: "Turn floor plans and blueprints into a 3D space you can rotate, cut open and furnish, with an AI copilot that suggests layout changes.", // TODO: your words
+    brief: "A concept product: upload floor plans and blueprints, get a 3D space you can rotate, cut open and furnish, with an AI copilot that suggests layout changes.",
     did: ["Scroll-driven 3D house landing page", "Floor plan import and 3D studio", "Furniture library and AI layout copilot"],
     result: "",
     url: "",
