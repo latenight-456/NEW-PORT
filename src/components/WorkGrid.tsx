@@ -67,6 +67,48 @@ export const CASES: Case[] = [
     gallery: [],
   },
   {
+    title: "Aduane Boutique",
+    kind: "Website",
+    build: "web",
+    year: "2026",
+    client: "", // TODO: client name, or "Concept"
+    role: "Design and build",
+    img: "/images/website-aduane.jpg",
+    brief: "An Osu chop bar that serves Ghanaian classics in clay asanka bowls: a site that makes the food look as good as it tastes and gets people ordering ahead for pickup.", // TODO: your words
+    did: ["Hover-to-reveal EAT. DRINK. CHILL. hero", "3D asanka platter you can spin and inspect", "Menu with filters and a pickup bag"],
+    result: "",
+    url: "https://aduane-boutique.ai.studio",
+    gallery: ["/images/aduane-01.jpg", "/images/aduane-02.jpg"],
+  },
+  {
+    title: "Blue Wave Co-working",
+    kind: "Website",
+    build: "web",
+    year: "2026",
+    client: "", // TODO: client name, or "Concept"
+    role: "Design and build",
+    img: "/images/website-bluewave.jpg",
+    brief: "A co-working space opening its 2026 cohort: a launch site with live-cursor energy that sells the community and takes membership applications.", // TODO: your words
+    did: ["Multiplayer-cursor hero", "Membership tiers and features", "Apply-for-a-seat form"],
+    result: "",
+    url: "",
+    gallery: ["/images/bluewave-01.jpg", "/images/bluewave-02.jpg"],
+  },
+  {
+    title: "AtelierPlan 3D",
+    kind: "System",
+    build: "system",
+    year: "2026",
+    client: "", // TODO: client name, or "Concept"
+    role: "Design and build",
+    img: "/images/website-atelierplan.jpg",
+    brief: "Turn floor plans and blueprints into a 3D space you can rotate, cut open and furnish, with an AI copilot that suggests layout changes.", // TODO: your words
+    did: ["Scroll-driven 3D house landing page", "Floor plan import and 3D studio", "Furniture library and AI layout copilot"],
+    result: "",
+    url: "",
+    gallery: ["/images/atelierplan-01.jpg", "/images/atelierplan-02.jpg", "/images/atelierplan-03.jpg"],
+  },
+  {
     title: "Tropic like it's hot",
     kind: "Flyer",
     build: "flyer",
