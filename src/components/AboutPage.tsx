@@ -2057,10 +2057,13 @@ const CSS = `
   .lns-ab__cap h3{font-size:28px}
   .lns-ab__try{font-size:19px;margin-top:8px}
   .lns-ab__hud{top:64px}
-  .lns-ab__details{--cw:116px}
-  .lns-ab__row{gap:16px}
-  .lns-ab__gut{min-height:175px}
-  .lns-ab__pull{font-size:17px;left:0}
+  /* phones: the card gets its own full row above each write-up, big enough to read and play with */
+  .lns-ab__details{--cw:min(78vw,340px)}
+  .lns-ab__row,.lns-ab__row.is-r{grid-template-columns:1fr;gap:20px}
+  .lns-ab__row.is-r .lns-ab__gut{order:0}
+  .lns-ab__gut{width:var(--cw);justify-self:center;min-height:calc(var(--cw) * 1.25 + 36px)}
+  .lns-ab__pull{font-size:19px;left:50%;transform:translateX(-50%) rotate(-4deg)}
+  .lns-ab__row.is-r .lns-ab__cont{justify-self:stretch}
   .lns-ab__items li{grid-template-columns:1fr;gap:4px}
   .lns-ab__cols{grid-template-columns:1fr}
   .lns-ab__rules{grid-template-columns:1fr}
