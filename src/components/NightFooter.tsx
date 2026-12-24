@@ -12,6 +12,8 @@ import { openWork } from "./WorkOverlay";
    - Back to the top replays the logo loader (LogoLoader) and lands at the top.
    - Your logo, drawn in the characters of this site's own code. It types itself in when the footer arrives;
      under the cursor (or a finger) the characters scramble and glow red.
+   - A slow glow wanders behind the whole footer. Where it passes behind the code logo the characters warm up,
+     and where it passes behind LATENIGHT. the letters fill with its light.
    - The giant LATENIGHT. wordmark is drawn as outlines; the cursor drags a trail of liquid colour through the letters
      (lamp amber, signal red, plum, night blue). On touch screens the trail drifts across on its own.
    Self-contained: styles injected below, no packages. Edit only the CONFIG block. */
@@ -31,7 +33,7 @@ const LINKS: [string, string][] = [
   ["Contact", "#/contact"],
 ];
 const SOCIALS: [string, string][] = [];
-const SIGN_OFF = "Designed and built by hand, mostly after dark.";
+const SIGN_OFF = "Designed and built, mostly after dark.";
 /* the code your logo is drawn with (any text works; this is the footer's own code) */
 const CODE = `const fit=()=>{const avail=mark.clientWidth;if(!avail)return;words.forEach(w=>w.style.fontSize="100px");const w=words[0].getBoundingClientRect().width;if(w>0)words.forEach(x=>x.style.fontSize=((100*avail)/w).toFixed(2)+"px")};const paint=()=>{x+=(tx-x)*0.2;y+=(ty-y)*0.2;mark.style.setProperty("--mx",x+"px")};function moonPhase(d=new Date()){const days=(d.getTime()-NEW_MOON)/864e5;const p=(((days%SYNODIC)+SYNODIC)%SYNODIC)/SYNODIC;return{p}};<footer className="lns-nf"><h2>Got something to build?</h2><button onClick={()=>openContactOverlay()}>Let's talk</button></footer>;`;
 const CODE_COLOUR = "rgba(205,201,195,.5)";
@@ -43,7 +45,15 @@ const MOODS: [number, string][] = [
   [18, "Evening. Best time to catch me."],
   [22, "Late night. The studio's open."],
 ];
+/* the wandering glow: seconds for one sweep across, and one trip down and back */
+const GLOW_X_SECONDS = 17;
+const GLOW_Y_SECONDS = 11;
 /* =============================================================== */
+
+/* where the glow is right now, in viewport pixels (r = 0 when the footer is off screen) */
+const GLOW = { x: -9999, y: -9999, r: 0 };
+/* the code characters' colour ramp, from resting to fully lit by the glow */
+const WARM = ["rgba(205,201,195,.5)", "rgba(214,196,176,.6)", "rgba(224,190,150,.7)", "rgba(234,186,126,.8)", "rgba(244,184,108,.88)", "rgba(252,186,98,.94)", "#ffc070", "#ffd28f"];
 
 const SYNODIC = 29.530588853;
 const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14); // a known new moon
@@ -133,8 +143,14 @@ function CodeMark() {
       if (reduce) shown = cells.length;
     };
 
+    let gx = -9999, gy = -9999, gr = 0;
     const draw = () => {
       ctx.clearRect(0, 0, W, H);
+      const cr = c.getBoundingClientRect();
+      gx = GLOW.x - cr.left;
+      gy = GLOW.y - cr.top;
+      gr = GLOW.r * 0.8;
+      const G2 = gr * gr;
       ctx.font = `600 ${step + 1}px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -153,8 +169,11 @@ function CodeMark() {
           q.heat *= 0.93;
         } else {
           q.heat = 0;
-          ctx.fillStyle = CODE_COLOUR;
-          ctx.globalAlpha = q.on ? 1 : 0.1;
+          // the glow behind: characters near it warm up, and the faint ones around the logo come out
+          const gd = G2 ? (q.x - gx) ** 2 + (q.y - gy) ** 2 : Infinity;
+          const g = gd < G2 ? (1 - Math.sqrt(gd / G2)) ** 1.6 : 0;
+          ctx.fillStyle = g > 0.02 ? WARM[Math.min(7, (g * 8) | 0)] : CODE_COLOUR;
+          ctx.globalAlpha = q.on ? 1 : 0.1 + g * 0.5;
         }
         // the newest characters (still typing in) are red
         if (shown < cells.length && i > shown - 60) {
@@ -169,7 +188,7 @@ function CodeMark() {
     const loop = () => {
       raf = 0;
       if (shown < cells.length) shown = Math.min(cells.length, shown + Math.max(20, cells.length / 80));
-      if ((draw() || ptr.on) && visible) raf = requestAnimationFrame(loop);
+      if ((draw() || ptr.on || GLOW.r > 0) && visible) raf = requestAnimationFrame(loop);
     };
     const kick = () => {
       if (!raf && visible) raf = requestAnimationFrame(loop);
@@ -198,6 +217,7 @@ function CodeMark() {
     });
     io.observe(c);
     ro.observe(c);
+    window.addEventListener("lns:glow", kick);
     if (!reduce) {
       window.addEventListener("pointermove", move, { passive: true });
       window.addEventListener("pointerdown", move, { passive: true });
@@ -208,6 +228,7 @@ function CodeMark() {
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      window.removeEventListener("lns:glow", kick);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", move);
       window.removeEventListener("pointerup", leave);
@@ -220,6 +241,7 @@ function CodeMark() {
 export default function NightFooter() {
   const ref = useRef<HTMLElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState<Date | null>(null);
 
   // the clock, ticking in the studio's time zone
@@ -227,6 +249,56 @@ export default function NightFooter() {
     setNow(new Date());
     const t = window.setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
+  }, []);
+
+  // the glow: one soft light drifting behind the footer, between the code logo and the wordmark
+  useEffect(() => {
+    const el = ref.current!;
+    const glow = glowRef.current!;
+    const mark = markRef.current!;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      glow.style.display = "none";
+      return;
+    }
+    let raf = 0;
+    let t0 = 0;
+    const loop = (t: number) => {
+      if (!t0) t0 = t;
+      const s = (t - t0) / 1000;
+      const fr = el.getBoundingClientRect();
+      const code = el.querySelector(".lns-nf__code")?.getBoundingClientRect();
+      const mr = mark.getBoundingClientRect();
+      // across: the full width, eased at the edges; down and back: from the code logo's middle to the wordmark's middle
+      const x = fr.width * (0.5 - 0.46 * Math.cos((s / GLOW_X_SECONDS) * Math.PI * 2));
+      const top = (code ? code.top + code.height / 2 : mr.top - fr.height * 0.25) - fr.top;
+      const bottom = mr.top + mr.height / 2 - fr.top;
+      const y = top + (bottom - top) * (0.5 - 0.5 * Math.cos((s / GLOW_Y_SECONDS) * Math.PI * 2));
+      const r = Math.max(170, Math.min(420, fr.width * 0.2));
+      glow.style.transform = `translate3d(${(x - r).toFixed(1)}px,${(y - r).toFixed(1)}px,0)`;
+      glow.style.width = glow.style.height = `${(r * 2).toFixed(0)}px`;
+      GLOW.x = fr.left + x;
+      GLOW.y = fr.top + y;
+      GLOW.r = r;
+      // the same light, clipped to the wordmark's letters
+      mark.style.setProperty("--gx", `${(GLOW.x - mr.left).toFixed(1)}px`);
+      mark.style.setProperty("--gy", `${(GLOW.y - mr.top).toFixed(1)}px`);
+      mark.style.setProperty("--gr", `${(r * 0.85).toFixed(1)}px`);
+      raf = requestAnimationFrame(loop);
+    };
+    const io = new IntersectionObserver(([en]) => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (en.isIntersecting) {
+        raf = requestAnimationFrame(loop);
+        window.setTimeout(() => window.dispatchEvent(new Event("lns:glow")), 50);
+      } else GLOW.r = 0;
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+      GLOW.r = 0;
+    };
   }, []);
 
   useEffect(() => {
@@ -365,6 +437,7 @@ export default function NightFooter() {
   return (
     <footer ref={ref} className="lns-nf">
       <style>{CSS}</style>
+      <div ref={glowRef} className="lns-nf__glow" aria-hidden="true" />
 
       <div className="lns-nf__top">
         <h2 className="lns-nf__ask">{ASK}</h2>
@@ -485,6 +558,9 @@ const CSS = `
   --lns-display:"LNS Numerals", "Blackburn", system-ui, sans-serif;--lns-body:"LNS Numerals", Inter, system-ui, -apple-system, sans-serif;
   position:relative;width:100%;overflow:hidden;background:var(--nf-bg);color:var(--nf-ink);font-family:var(--lns-body);
   padding:clamp(56px,9vw,120px) clamp(16px,4vw,56px) 24px;box-sizing:border-box}
+.lns-nf__glow{position:absolute;left:0;top:0;width:0;height:0;border-radius:50%;pointer-events:none;z-index:0;will-change:transform;
+  background:radial-gradient(circle closest-side,rgba(255,196,120,.34) 0%,rgba(255,120,50,.18) 35%,rgba(237,29,4,.07) 60%,rgba(237,29,4,0) 100%)}
+.lns-nf > :not(.lns-nf__glow):not(style){position:relative;z-index:1}
 .lns-nf *,.lns-nf *::before,.lns-nf *::after{box-sizing:border-box}
 .lns-nf a{color:inherit;text-decoration:none}
 .lns-nf__label{display:block;font:11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--nf-muted);margin-bottom:12px}
@@ -527,12 +603,13 @@ const CSS = `
 
 /* the wordmark */
 .lns-nf__mark{position:relative;width:100%;min-width:100%;grid-column:1 / -1;line-height:.8;user-select:none;--mr:0px;
-  --x0:-999px;--y0:-999px;--x1:-999px;--y1:-999px;--x2:-999px;--y2:-999px;--x3:-999px;--y3:-999px}
+  --x0:-999px;--y0:-999px;--x1:-999px;--y1:-999px;--x2:-999px;--y2:-999px;--x3:-999px;--y3:-999px;--gx:-9999px;--gy:-9999px;--gr:0px}
 .lns-nf__word{display:block;width:max-content;max-width:none;white-space:nowrap;font-family:var(--lns-display, system-ui, sans-serif);font-weight:800;letter-spacing:-.02em;font-size:16vw}
 .lns-nf__word--line{color:transparent;-webkit-text-stroke:1px rgba(205,201,195,.28)}
 .lns-nf__word--line .lns-nf__dot{-webkit-text-stroke-color:rgba(237,29,4,.6)}
 .lns-nf__word--lit{position:absolute;left:0;top:0;color:transparent;-webkit-text-fill-color:transparent;
   background:
+    radial-gradient(circle var(--gr) at var(--gx) var(--gy), rgba(255,226,170,.95) 0%, rgba(255,160,80,.7) 30%, rgba(237,29,4,.35) 62%, rgba(237,29,4,0) 100%),
     radial-gradient(circle calc(var(--mr) * .55) at var(--x0) var(--y0), #ffb347 0%, rgba(255,179,71,0) 100%),
     radial-gradient(circle calc(var(--mr) * .8) at var(--x1) var(--y1), #ed1d04 0%, rgba(237,29,4,0) 100%),
     radial-gradient(circle calc(var(--mr) * .95) at var(--x2) var(--y2), #b3124e 0%, rgba(179,18,78,0) 100%),
