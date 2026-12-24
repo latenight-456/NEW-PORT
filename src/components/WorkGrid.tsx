@@ -334,6 +334,62 @@ export const CASES: Case[] = [
     ],
   },
   {
+    title: "Kwarteng",
+    kind: "Poster series",
+    build: "flyer",
+    year: "2026",
+    client: "",
+    role: "",
+    img: "/images/50days-05.jpg",
+    brief: "Constructivism, from the 50 day design challenge: two posters of Kwarteng built from red circles, hard diagonals and blocky type.",
+    did: [],
+    result: "",
+    url: "",
+    gallery: ["/images/50days-04.jpg"],
+  },
+  {
+    title: "Kwesi Arthur",
+    kind: "Poster series",
+    build: "flyer",
+    year: "2026",
+    client: "",
+    role: "",
+    img: "/images/50days-03.jpg",
+    brief: "Bauhaus, from the 50 day design challenge: a Kwesi Arthur poster built on primary colours, simple shapes and form following function.",
+    did: [],
+    result: "",
+    url: "",
+    gallery: [],
+  },
+  {
+    title: "Villagio Vista",
+    kind: "Poster series",
+    build: "flyer",
+    year: "2026",
+    client: "",
+    role: "",
+    img: "/images/50days-06.jpg",
+    brief: "Modernism, from the 50 day design challenge: a poster for the Villagio Vista towers in Accra, in bold type and flat colour blocks.",
+    did: [],
+    result: "",
+    url: "",
+    gallery: [],
+  },
+  {
+    title: "Art Deco",
+    kind: "Poster series",
+    build: "flyer",
+    year: "2026",
+    client: "",
+    role: "",
+    img: "/images/50days-02.jpg",
+    brief: "Art Deco, from the 50 day design challenge: two posters in gold, symmetry and ornament.",
+    did: [],
+    result: "",
+    url: "",
+    gallery: ["/images/50days-08.jpg"],
+  },
+  {
     title: "Benjamin Charles",
     kind: "Brand identity",
     build: "logo",
@@ -1792,7 +1848,20 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
     [LABELS.type, c.kind],
   ];
   const portrait = c.kind === "Flyer" || !!c.tall;
-  const aspect = c.art ? 2.2 : portrait ? 1.1 : 1.7;
+  // the picture's real shape, so a tall poster shows whole instead of cropped to a wide box
+  const [nat, setNat] = useState<number | null>(() => {
+    if (c.art || c.video || !c.img) return null;
+    const im = new Image();
+    im.src = c.img;
+    return im.complete && im.naturalWidth ? im.naturalWidth / im.naturalHeight : null;
+  });
+  useEffect(() => {
+    if (nat || c.art || c.video || !c.img) return;
+    const im = new Image();
+    im.onload = () => im.naturalWidth && setNat(im.naturalWidth / im.naturalHeight);
+    im.src = c.img;
+  }, [c.img]);
+  const aspect = nat ? Math.max(0.5, Math.min(2.4, nat)) : c.art ? 2.2 : portrait ? 1.1 : 1.7;
   return (
     <div ref={sheet} className={"lns-wg__case lns-wg__ui" + (going ? " is-going" : "")} role="dialog" aria-modal="true" aria-label={c.title} onWheel={(e) => e.stopPropagation()}>
       <button ref={closeBtn} type="button" className="lns-wg__x" onClick={close} aria-label={LABELS.close}>
@@ -1804,7 +1873,7 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
         <p className="lns-wg__cue">
           {LABELS.cue}
         </p>
-        <div ref={hero} className="lns-wg__hero" style={{ aspectRatio: String(aspect) }}>
+        <div ref={hero} className={"lns-wg__hero" + (nat ? " is-whole" : "")} style={{ aspectRatio: String(aspect), ...(nat ? { width: `min(100%, calc(68vh * ${aspect.toFixed(3)}))` } : null) }}>
           {c.video && !reduce ? (
             <video src={c.video} poster={c.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
           ) : (
@@ -1953,6 +2022,8 @@ export const CSS = `
 .lns-wg__cue{margin:0 0 14px;font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--wg-red)}
 .lns-wg__hero{position:relative;width:100%;max-height:68vh;border-radius:20px;overflow:hidden;background:#1d1c1f;transform-origin:0 0;box-shadow:0 30px 70px rgba(40,39,42,.25)}
 .lns-wg__hero img,.lns-wg__hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.lns-wg__hero.is-whole{margin-inline:auto}
+.lns-wg__hero.is-whole img{object-fit:contain;object-position:50% 50%}
 .lns-wg__hero .lns-wg__art svg{width:min(26%,200px)}
 .lns-wg__body{display:grid;grid-template-columns:1fr 260px;gap:clamp(24px,5vw,72px);margin-top:clamp(28px,5vh,48px)}
 .lns-wg__body h3{margin:0 0 24px;font-family:var(--lns-display, system-ui, sans-serif);font-weight:800;font-size:clamp(36px,5.5vw,72px);line-height:.92}

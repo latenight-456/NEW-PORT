@@ -29,9 +29,10 @@ const scroller = (el: HTMLElement | null): HTMLElement | null => {
   return null;
 };
 
-/* kinds: show only projects of these kinds (e.g. ["Flyer"]); title/hint replace the defaults.
+/* counter: show "page / pages" in the caption (the My Work layer uses it).
+   kinds: show only projects of these kinds (e.g. ["Flyer"]); title/hint replace the defaults.
    The services build sequences use this to end with just the matching work. */
-export default function WorkAlbum({ kinds, title = TITLE, hint = HINT }: { kinds?: string[]; title?: string; hint?: string } = {}) {
+export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter = false }: { kinds?: string[]; title?: string; hint?: string; counter?: boolean } = {}) {
   const PAGES = useMemo<Page[]>(
     () => CASES.map((c, ci) => ({ ci, kind: c.kind })).filter((p) => !kinds || kinds.includes(p.kind)).map(({ ci }) => ({ ci })),
     [kinds?.join("|")]
@@ -254,7 +255,26 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT }: { kinds
                 onClick={(e) => click(i, e)}
                 aria-label={`${pc.title}. ${i === cur ? OPEN : "Flip to this page"}`}
               >
-                {pg.src ? <img src={pg.src} alt="" loading="lazy" decoding="async" draggable={false} /> : <Pic c={pc} crop={[50, 30, 1]} way={0} />}
+                {pc.img && !pc.art ? (
+                  <>
+                    {/* a tall poster shows whole, on a blurred copy of itself, instead of being cropped to the wide page */}
+                    <img className="lns-wb__bg" src={pc.img} alt="" loading="lazy" decoding="async" draggable={false} aria-hidden="true" />
+                    <img
+                      className="lns-wb__img"
+                      src={pc.img}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      onLoad={(e) => {
+                        const im = e.currentTarget;
+                        im.parentElement?.classList.toggle("is-tall", im.naturalHeight > im.naturalWidth * 1.05);
+                      }}
+                    />
+                  </>
+                ) : (
+                  <Pic c={pc} crop={[50, 30, 1]} way={0} />
+                )}
                 <span className="lns-wb__shade" aria-hidden="true" />
               </button>
             );
@@ -263,7 +283,7 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT }: { kinds
         <div className="lns-wb__foot">
           <p className="lns-wb__cap" aria-live="polite">
             <b>{c.title}</b>
-            <em>{[c.kind, c.year].filter(Boolean).join(" · ")}</em>
+            <em>{[counter ? `${String(cur + 1).padStart(2, "0")} / ${N}` : "", c.kind, c.year].filter(Boolean).join(" · ")}</em>
           </p>
           <div className="lns-wb__ctrl">
             <button type="button" onClick={() => goTo(cur - 1)} aria-label={PREV} disabled={cur === 0}>
@@ -313,6 +333,10 @@ const CSS = `
   translate:-50% -50%;border-radius:16px;overflow:hidden;background:#e9e5df;cursor:pointer;transform-style:preserve-3d;will-change:transform;
   box-shadow:0 24px 50px rgba(40,39,42,.28),0 0 0 1px rgba(40,39,42,.08);backface-visibility:hidden}
 .lns-wb__page img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.lns-wb__page img.lns-wb__img{object-position:50% 30%}
+.lns-wb__page img.lns-wb__bg{display:none}
+.lns-wb__page.is-tall img.lns-wb__bg{display:block;object-fit:cover;filter:blur(18px) brightness(.75);transform:scale(1.15)}
+.lns-wb__page.is-tall img.lns-wb__img{object-fit:contain;object-position:50% 50%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
 .lns-wb__page .lns-wg__art{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .lns-wb__page .lns-wg__art svg{width:min(40%,160px);height:auto}
 .lns-wb__page > img + .lns-wb__shade,.lns-wb__shade{position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:var(--shade);
