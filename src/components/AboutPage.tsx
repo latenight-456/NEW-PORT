@@ -741,6 +741,12 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   g.closePath();
 }
 
+/* the pointer over the card, in card units (480 x 600). on: 0..1 how "hovered" (eased). hold: seconds hovered. */
+type IX = { x: number; y: number; on: number; down: number; t: number; hold: number };
+const NO_IX: IX = { x: 240, y: 300, on: 0, down: 0, t: 0, hold: 0 };
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const mixC = (a: number, b: number, k: number) => a + (b - a) * k;
+
 /* cover-fit a picture into a box (in card units) */
 function cover(g: CanvasRenderingContext2D, im: HTMLImageElement, x: number, y: number, w: number, h: number, ay = 0.5) {
   const r = Math.max(w / im.naturalWidth, h / im.naturalHeight);
@@ -836,13 +842,19 @@ function drawFan(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElemen
 }
 
 /* a 2 x 2 grid of real work, each tile labelled */
-function drawMosaic(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+function drawMosaic(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string, ix: IX) {
   g.fillStyle = INK;
   g.fillRect(0, 0, TEX_W, TEX_H);
   const pad = 14, top = 70, gw = TEX_W - pad * 2, gh = 410;
-  const tw = (gw - pad) / 2, th = (gh - pad) / 2;
+  // hover: the tile under the pointer opens up and the others make room
+  const fx = 0.5 + 0.24 * ix.on * Math.tanh((TEX_W / 2 - ix.x) / 50);
+  const fy = 0.5 + 0.24 * ix.on * Math.tanh((top + gh / 2 - ix.y) / 50);
+  const cw = [(gw - pad) * fx, (gw - pad) * (1 - fx)], ch = [(gh - pad) * fy, (gh - pad) * (1 - fy)];
   for (let i = 0; i < 4; i++) {
-    const x = pad + (i % 2) * (tw + pad), y = top + Math.floor(i / 2) * (th + pad);
+    const c = i % 2, r = Math.floor(i / 2);
+    const tw = cw[c], th = ch[r];
+    const x = pad + (c ? cw[0] + pad : 0), y = top + (r ? ch[0] + pad : 0);
+    const big = tw > (gw - pad) * 0.56 && th > (gh - pad) * 0.56;
     g.save();
     roundRect(g, x, y, tw, th, 10);
     g.clip();
@@ -853,7 +865,7 @@ function drawMosaic(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageEle
     if (lab) {
       g.font = `600 12px ${MONO}`;
       const lw = g.measureText(lab.toUpperCase()).width + 14;
-      g.fillStyle = "rgba(20,19,22,.82)";
+      g.fillStyle = big ? RED : "rgba(20,19,22,.82)";
       roundRect(g, x + 8, y + th - 30, lw, 22, 5);
       g.fill();
       g.fillStyle = PAPER;
@@ -868,7 +880,7 @@ function drawMosaic(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageEle
 }
 
 /* graph paper, a histogram and a bell curve: the statistics degree */
-function drawCurve(g: CanvasRenderingContext2D, card: Card, idx: string, display: string) {
+function drawCurve(g: CanvasRenderingContext2D, card: Card, idx: string, display: string, ix: IX) {
   g.fillStyle = PAPER;
   g.fillRect(0, 0, TEX_W, TEX_H);
   gridLines(g, "rgba(40,39,42,.07)", 12);
@@ -877,10 +889,11 @@ function drawCurve(g: CanvasRenderingContext2D, card: Card, idx: string, display
   const pdf = (x: number) => Math.exp(-0.5 * x * x);
   // histogram
   const bins = 16, bw = (x1 - x0) / bins;
+  const px = clamp(ix.x, x0, x1 - 0.01), hotBin = ix.on > 0.5 ? Math.floor((px - x0) / bw) : 8;
   for (let i = 0; i < bins; i++) {
     const z = -3 + (6 * (i + 0.5)) / bins;
     const h = peak * pdf(z) * (0.86 + 0.28 * Math.abs(Math.sin(i * 2.3)));
-    g.fillStyle = i === 8 ? RED : "rgba(40,39,42,.16)";
+    g.fillStyle = i === hotBin ? RED : "rgba(40,39,42,.16)";
     g.fillRect(x0 + i * bw + 2, base - h, bw - 4, h);
   }
   // the curve
@@ -920,6 +933,37 @@ function drawCurve(g: CanvasRenderingContext2D, card: Card, idx: string, display
   g.fillText("−σ", mx - sd, base + 18);
   g.fillText("+σ", mx + sd, base + 18);
   g.textAlign = "left";
+  // hover: a probe rides the curve and reads out where you are
+  if (ix.on > 0.01) {
+    const z = ((px - mx) / sd) * 1, yv = base - peak * pdf(z);
+    const cdf = 0.5 * (1 + Math.tanh(0.7978845608 * (z + 0.044715 * z * z * z))); // close enough to Φ(z)
+    g.globalAlpha = ix.on;
+    g.strokeStyle = RED;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(px, base);
+    g.lineTo(px, yv);
+    g.stroke();
+    g.fillStyle = RED;
+    g.beginPath();
+    g.arc(px, yv, 7, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.arc(px, yv, 3, 0, Math.PI * 2);
+    g.fill();
+    const txt = `z ${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(2)}  ·  ${Math.round(cdf * 100)}%`;
+    g.font = `600 13px ${MONO}`;
+    const tw = g.measureText(txt).width + 20, bx = clamp(px - tw / 2, 20, TEX_W - 20 - tw), by = Math.max(70, yv - 52);
+    g.fillStyle = INK;
+    roundRect(g, bx, by, tw, 28, 6);
+    g.fill();
+    g.fillStyle = PAPER;
+    g.textBaseline = "middle";
+    g.fillText(txt, bx + 10, by + 14.5);
+    g.textBaseline = "alphabetic";
+    g.globalAlpha = 1;
+  }
   // small print
   g.fillStyle = "rgba(40,39,42,.7)";
   g.font = `500 13px ${MONO}`;
@@ -929,22 +973,29 @@ function drawCurve(g: CanvasRenderingContext2D, card: Card, idx: string, display
 }
 
 /* a stack of certificate slips */
-function drawSlips(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+function drawSlips(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string, ix: IX) {
   g.fillStyle = INK;
   g.fillRect(0, 0, TEX_W, TEX_H);
   gridLines(g, "rgba(237,29,4,.10)");
   const L = card.lines || [];
   const n = L.length;
-  L.forEach((l, i) => {
+  // hover: the slip under the pointer slides out and straightens, drawn on top
+  const hov = ix.on > 0.01 ? clamp(Math.floor((ix.y - 78) / 76), -1, n - 1) : -1;
+  const order = L.map((_, i) => i).filter((i) => i !== hov);
+  if (hov >= 0) order.push(hov);
+  order.forEach((i) => {
+    const l = L[i];
     const [title, from] = l.split("|");
-    const y = 78 + i * 76, rot = (i % 2 ? 1 : -1) * (0.012 + 0.008 * (i % 3));
+    const out = i === hov ? ix.on : 0;
+    const y = 78 + i * 76, rot = (i % 2 ? 1 : -1) * (0.012 + 0.008 * (i % 3)) * (1 - out);
     g.save();
-    g.translate(TEX_W / 2, y + 36);
+    g.translate(TEX_W / 2 + 22 * out, y + 36 - 6 * out);
     g.rotate(rot);
+    g.scale(1 + 0.04 * out, 1 + 0.04 * out);
     g.shadowColor = "rgba(0,0,0,.4)";
-    g.shadowBlur = 14;
-    g.shadowOffsetY = 6;
-    g.fillStyle = i === n - 1 ? PAPER : PAPER2;
+    g.shadowBlur = 14 + 16 * out;
+    g.shadowOffsetY = 6 + 8 * out;
+    g.fillStyle = i === n - 1 || out > 0.5 ? PAPER : PAPER2;
     roundRect(g, -206, -38, 412, 82, 8);
     g.fill();
     g.shadowColor = "transparent";
@@ -973,6 +1024,24 @@ function drawSlips(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElem
     g.fillStyle = from ? RED : "rgba(40,39,42,.45)";
     g.font = `500 11px ${MONO}`;
     g.fillText((from || "Certificate").toUpperCase(), -138, 18);
+    if (out > 0.01) {
+      // a red "verified" stamp on the pulled slip
+      g.globalAlpha = out;
+      g.strokeStyle = RED;
+      g.lineWidth = 2;
+      g.save();
+      g.translate(160, 2);
+      g.rotate(-0.18);
+      roundRect(g, -34, -13, 68, 26, 4);
+      g.stroke();
+      g.fillStyle = RED;
+      g.font = `700 11px ${MONO}`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("EARNED", 0, 1);
+      g.restore();
+      g.globalAlpha = 1;
+    }
     g.restore();
   });
   bigLine(g, card.big, display, PAPER2, 562, 56);
@@ -980,7 +1049,7 @@ function drawSlips(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElem
 }
 
 /* keyboard keys, one per tool */
-function drawKeys(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+function drawKeys(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string, ix: IX) {
   g.fillStyle = INK;
   g.fillRect(0, 0, TEX_W, TEX_H);
   const L = (card.lines || []).slice(0, 8);
@@ -988,14 +1057,22 @@ function drawKeys(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageEleme
   const rows = Math.ceil(L.length / 2);
   const gap = rows > 3 ? 12 : 16, kw = 200, kh = Math.min(104, (404 - gap * (rows - 1)) / rows);
   const x0 = (TEX_W - kw * 2 - gap) / 2, y0 = 80;
-  L.forEach((l, i) => {
+  // hover: the key under the pointer lights up and goes down (further while pressed)
+  let over = -1;
+  L.forEach((_, i) => {
     const w = i === L.length - 1 && i % 2 === 0 ? kw * 2 + gap : kw;
     const x = x0 + (i % 2) * (kw + gap), y = y0 + Math.floor(i / 2) * (kh + gap);
+    if (ix.on > 0.3 && ix.x >= x && ix.x <= x + w && ix.y >= y && ix.y <= y + kh) over = i;
+  });
+  L.forEach((l, i) => {
+    const w = i === L.length - 1 && i % 2 === 0 ? kw * 2 + gap : kw;
+    const x = x0 + (i % 2) * (kw + gap);
+    const hot = over >= 0 ? i === over : i === 0;
+    const y = y0 + Math.floor(i / 2) * (kh + gap) + (i === over ? 4 + 3 * ix.down : 0);
     const top = kh - 8, mid = y + top / 2;
-    const hot = i === 0;
     // key body and its lit top
     g.fillStyle = hot ? "#a51403" : "#121114";
-    roundRect(g, x, y + 8, w, kh - 4, 14);
+    roundRect(g, x, y + 8 - (i === over ? 4 + 3 * ix.down : 0), w, kh - 4, 14);
     g.fill();
     g.fillStyle = hot ? RED : "#3a383c";
     roundRect(g, x, y, w, top, 14);
@@ -1031,7 +1108,7 @@ function drawKeys(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageEleme
 }
 
 /* a phone chat: their message, then your reply */
-function drawChat(g: CanvasRenderingContext2D, card: Card, idx: string, display: string) {
+function drawChat(g: CanvasRenderingContext2D, card: Card, idx: string, display: string, ix: IX) {
   g.fillStyle = PAPER;
   g.fillRect(0, 0, TEX_W, TEX_H);
   gridLines(g, "rgba(40,39,42,.06)");
@@ -1066,22 +1143,41 @@ function drawChat(g: CanvasRenderingContext2D, card: Card, idx: string, display:
     lines.forEach((t, k) => g.fillText(t, bx + 14, y + 29 + k * 22));
     y += bh + 12;
   });
-  // typing dots
-  g.fillStyle = "#3a383c";
-  roundRect(g, px + 26, y, 66, 34, 17);
-  g.fill();
-  g.fillStyle = "rgba(205,201,195,.6)";
-  [0, 1, 2].forEach((k) => {
-    g.beginPath();
-    g.arc(px + 44 + k * 15, y + 17, 4, 0, Math.PI * 2);
+  // hover: they type, and your reply types itself out (tap to actually start one)
+  const TYPE = "Tap here. Let's start yours.";
+  const shown = ix.on > 0.01 ? Math.min(TYPE.length, Math.floor(Math.max(0, ix.hold - 0.5) * 22)) : 0;
+  if (shown > 0) {
+    g.font = `500 16px ${display}`;
+    const t = TYPE.slice(0, shown);
+    const lines = wrap(g, t, 200);
+    const bw = Math.max(...lines.map((l) => g.measureText(l).width)) + 28, bh = lines.length * 22 + 18;
+    const bx = px + pw - 26 - bw;
+    g.globalAlpha = Math.min(1, ix.on * 1.4);
+    g.fillStyle = RED;
+    roundRect(g, bx, y, bw, bh, 16);
     g.fill();
-  });
+    g.fillStyle = "#fff";
+    lines.forEach((l, k) => g.fillText(l, bx + 14, y + 29 + k * 22));
+    g.globalAlpha = 1;
+  } else {
+    // typing dots: still until you hover, then they bounce
+    g.fillStyle = "#3a383c";
+    roundRect(g, px + 26, y, 66, 34, 17);
+    g.fill();
+    g.fillStyle = "rgba(205,201,195,.6)";
+    [0, 1, 2].forEach((k) => {
+      const b = ix.on * Math.max(0, Math.sin(ix.t * 9 - k * 0.9)) * 5;
+      g.beginPath();
+      g.arc(px + 44 + k * 15, y + 17 - b, 4, 0, Math.PI * 2);
+      g.fill();
+    });
+  }
   bigLine(g, card.big, display, INK, 562);
   idxText(g, idx, "rgba(40,39,42,.45)");
 }
 
 /* draws one card: your picture, one of the drawn kinds above, or the plain studio card (dark, red grid, the mark, a big line) */
-function paintCard(c: HTMLCanvasElement, s: number, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+function paintCard(c: HTMLCanvasElement, s: number, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string, ix: IX = NO_IX) {
   const { big, tag } = card;
   const img = card.img ? pics[0] : null;
   const g = c.getContext("2d")!;
@@ -1096,11 +1192,11 @@ function paintCard(c: HTMLCanvasElement, s: number, card: Card, pics: (HTMLImage
     g.save();
     g.scale(s, s);
     if (card.kind === "fan") drawFan(g, card, pics, idx, display);
-    else if (card.kind === "mosaic") drawMosaic(g, card, pics, idx, display);
-    else if (card.kind === "curve") drawCurve(g, card, idx, display);
-    else if (card.kind === "slips") drawSlips(g, card, pics, idx, display);
-    else if (card.kind === "keys") drawKeys(g, card, pics, idx, display);
-    else if (card.kind === "chat") drawChat(g, card, idx, display);
+    else if (card.kind === "mosaic") drawMosaic(g, card, pics, idx, display, ix);
+    else if (card.kind === "curve") drawCurve(g, card, idx, display, ix);
+    else if (card.kind === "slips") drawSlips(g, card, pics, idx, display, ix);
+    else if (card.kind === "keys") drawKeys(g, card, pics, idx, display, ix);
+    else if (card.kind === "chat") drawChat(g, card, idx, display, ix);
     g.restore();
   } else if (img && img.naturalWidth) {
     const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
@@ -1201,8 +1297,14 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
     const stale = cards.map(() => true); // needs uploading to the GPU
     const imgs: (HTMLImageElement | null)[][] = cards.map(() => []);
     let dirty = true;
-    const paint = (i: number) => {
-      paintCard(texs[i], s, cards[i], imgs[i], `${String(i).padStart(2, "0")}/${String(n - 1).padStart(2, "0")}`, display);
+    /* each card answers the mouse its own way:
+       your photo bulges under a lens, Experience stretches when you pull it, and the drawn cards
+       (curve, slips, mosaic, keys, chat) redraw themselves around the pointer */
+    const mode = (i: number): "lens" | "pull" | "draw" => (cards[i].img ? "lens" : cards[i].kind === "fan" ? "pull" : cards[i].kind ? "draw" : "lens");
+    const CURSOR: Record<string, string> = { lens: "zoom-in", pull: "grab", curve: "crosshair", chat: "pointer", keys: "pointer", slips: "pointer", mosaic: "pointer" };
+    const cursorFor = (i: number) => CURSOR[mode(i) === "draw" ? cards[i].kind || "" : mode(i)] || "";
+    const paint = (i: number, ix?: IX) => {
+      paintCard(texs[i], s, cards[i], imgs[i], `${String(i).padStart(2, "0")}/${String(n - 1).padStart(2, "0")}`, display, ix);
       stale[i] = true;
       dirty = true;
     };
@@ -1297,6 +1399,8 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
     const drag = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
     const mouse = { x: -1e4, y: -1e4, in: false, down: false, gx: 0, gy: 0, sx: 0, sy: 0 };
     let bulge = 0, bulgeV = 0;
+    const ix: IX = { x: 240, y: 300, on: 0, down: 0, t: 0, hold: 0 };
+    let ixCard = -1, chatPress = false, lastNow = 0;
     let first = true, cur = 0, from = 0, t0 = -1, raf = 0;
     const root = cv.closest(".lns-ab");
     root?.classList.add("has-card"); // the card takes over from the photo in the intro
@@ -1325,7 +1429,7 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
     const onMove = (e: PointerEvent) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
-      if (mouse.down) {
+      if (mouse.down && mode(cur) === "pull") {
         // rubber band: the further you pull, the harder it pulls back
         const dx = e.clientX - mouse.sx, dy = e.clientY - mouse.sy, d = Math.hypot(dx, dy) || 1;
         const k = (0.75 * 260) / (260 + d);
@@ -1334,13 +1438,14 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
       }
       const was = mouse.in;
       mouse.in = inCard(e.clientX, e.clientY);
-      if (mouse.in !== was || mouse.down) html.style.cursor = mouse.down ? "grabbing" : mouse.in ? "grab" : "";
+      if (mouse.in !== was || mouse.down) html.style.cursor = mouse.down && mode(cur) === "pull" ? "grabbing" : mouse.in ? cursorFor(cur) : "";
       dirty = true;
     };
     const onDown = (e: PointerEvent) => {
       if (!inCard(e.clientX, e.clientY)) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       mouse.in = true;
+      if (cards[cur].kind === "chat") chatPress = true;
       if (e.pointerType === "touch") return; // on phones: press to bulge, scrolling stays free
       e.preventDefault();
       mouse.down = true;
@@ -1348,14 +1453,17 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
       mouse.sy = e.clientY;
       mouse.gx = e.clientX - p.x;
       mouse.gy = e.clientY - p.y;
-      html.style.cursor = "grabbing";
+      if (mode(cur) === "pull") html.style.cursor = "grabbing";
       html.style.userSelect = "none";
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      // the chat card: a tap on it starts the conversation for real
+      if (chatPress && cards[cur].kind === "chat" && inCard(e.clientX, e.clientY)) openContactOverlay();
+      chatPress = false;
       if (!mouse.down) return;
       mouse.down = false;
       drag.tx = drag.ty = 0; // let go: it springs back with a wobble
-      html.style.cursor = mouse.in ? "grab" : "";
+      html.style.cursor = mouse.in ? cursorFor(cur) : "";
       html.style.userSelect = "";
     };
     const onLeave = () => {
@@ -1376,6 +1484,7 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
         from = cur;
         cur = t.i;
         t0 = reduce ? -1 : now;
+        if (mouse.in && !mouse.down) html.style.cursor = cursorFor(cur);
       }
       let moving = false;
       (["x", "y", "w", "h"] as const).forEach((k) => {
@@ -1390,7 +1499,7 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
       });
       // touch: the card follows your finger only while it's pressed on it
       if (!mouse.down && mouse.in && !inCard(mouse.x, mouse.y)) mouse.in = false;
-      const bt = reduce ? 0 : mouse.down ? 0.35 : mouse.in ? 1 : 0;
+      const bt = reduce || mode(cur) !== "lens" ? 0 : mouse.down ? 0.35 : mouse.in ? 1 : 0;
       bulgeV = (bulgeV + (bt - bulge) * 0.12) * 0.72;
       bulge += bulgeV;
       const dk = mouse.down ? 0.35 : 0.16, dd = mouse.down ? 0.6 : 0.84; // released: low damping = wobble
@@ -1398,6 +1507,33 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
       drag.vy = (drag.vy + (drag.ty - drag.y) * dk) * dd;
       drag.x += drag.vx;
       drag.y += drag.vy;
+      // the drawn cards: ease the pointer state and redraw the card around it
+      const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
+      lastNow = now;
+      if (ixCard !== cur && ixCard >= 0) {
+        paint(ixCard); // leave the card you left at rest
+        ix.on = 0;
+        ix.hold = 0;
+      }
+      ixCard = cur;
+      if (mode(cur) === "draw") {
+        const live = mouse.in && !reduce;
+        const tx = ((mouse.x - p.x) / Math.max(1, p.w)) * TEX_W, ty = ((mouse.y - p.y) / Math.max(1, p.h)) * TEX_H;
+        const was = ix.on;
+        ix.on += ((live ? 1 : 0) - ix.on) * 0.16;
+        if (ix.on < 0.002 && !live) ix.on = 0;
+        if (live) {
+          ix.x += (tx - ix.x) * 0.3;
+          ix.y += (ty - ix.y) * 0.3;
+        }
+        ix.down += ((mouse.down && live ? 1 : 0) - ix.down) * 0.3;
+        ix.t += dt;
+        ix.hold = live ? ix.hold + dt : 0;
+        if (ix.on > 0 || was > 0) {
+          paint(cur, ix);
+          moving = true;
+        }
+      }
       if (Math.abs(bulgeV) > 0.001 || Math.abs(drag.vx) + Math.abs(drag.vy) > 0.02 || Math.abs(drag.x) + Math.abs(drag.y) > 0.2 || bulge > 0.002) moving = true;
       const trans = t0 >= 0 ? Math.min(1, (now - t0) / 560) : 1;
       if (!moving && trans >= 1 && !dirty) return;
