@@ -42,14 +42,28 @@ const STEPS: [string, string, string][] = [
 
 /* The details: label | travelling card | content. The card flies down from your photo and rides beside each row,
    bending as it moves and rebuilding itself (a red scan line) with that row's picture.
-   card.img: a picture for that row (e.g. "/images/knust.jpg"). Leave "" for a drawn studio card with `big` and `tag`.
+   card.img: one picture for that row (e.g. "/images/knust.jpg"), shown full bleed.
+   card.kind: what the card shows when there's no single picture:
+     "fan"     three of your real pieces fanned out (card.imgs, 3 pictures), with `big` across the bottom
+     "mosaic"  a 2 x 2 grid of your real work (card.imgs, 4 pictures, labelled by card.lines)
+     "curve"   graph paper with a bell curve and histogram (card.lines = the small print)
+     "slips"   a stack of certificate slips (card.lines = "title|issuer" per slip, card.imgs = each issuer's logo)
+     "keys"    keyboard keys, one per tool (card.lines, card.imgs = each tool's logo)
+     "chat"    a phone chat: card.lines alternate them / you, the last one is yours
+     ""        the plain drawn studio card (the mark + `big`)
    All facts come from your CV: keep them true. */
 type Item = { year?: string; title: string; where?: string; text?: string };
-type Row = { label: string; card: { img: string; big: string; tag: string }; items?: Item[]; cols?: string[]; cta?: boolean };
+type CardKind = "" | "fan" | "mosaic" | "curve" | "slips" | "keys" | "chat";
+type Card = { img: string; big: string; tag: string; kind?: CardKind; imgs?: string[]; lines?: string[] };
+type Row = { label: string; card: Card; items?: Item[]; cols?: string[]; cta?: boolean };
 const ROWS: Row[] = [
   {
     label: "Experience",
-    card: { img: "", big: "2019 → now", tag: "Experience" },
+    card: {
+      img: "", big: "2019 → now", tag: "Experience", kind: "fan",
+      imgs: ["/images/hustle-accra-01.jpg", "/images/trust-shipping-01.jpg", "/images/catering-01.jpg"],
+      lines: ["4 roles", "Campaigns · CRM · Data"],
+    },
     items: [
       { year: "2025 – now", title: "Marketing specialist", where: "Softcare Ghana", text: "Campaigns across digital, social, email and print, with one brand kept consistent everywhere." },
       { year: "2023 – 24", title: "CRM specialist", where: "Sunda International", text: "Set up and tuned CRM systems and trained the staff to use them. That's where the systems work started." },
@@ -59,7 +73,7 @@ const ROWS: Row[] = [
   },
   {
     label: "Education",
-    card: { img: "", big: "KNUST", tag: "BSc Statistics" },
+    card: { img: "", big: "KNUST", tag: "BSc Statistics", kind: "curve", lines: ["2017 – 21", "n = 4 years", "μ = build with data"] },
     items: [
       { year: "2017 – 21", title: "BSc Statistics", where: "KNUST", text: "Four years of numbers. It's why I build with data, not guesses." },
       { year: "2014", title: "Certificate in Graphic Design", where: "Philips Training Institute", text: "Where it started, and I never stopped drawing." },
@@ -67,7 +81,11 @@ const ROWS: Row[] = [
   },
   {
     label: "Certificates",
-    card: { img: "", big: "Always learning", tag: "5 certificates" },
+    card: {
+      img: "", big: "Always learning", tag: "5 certificates", kind: "slips",
+      imgs: ["/images/logos/idmc.png", "/images/logos/google-cloud.png", "/images/logos/cs50.png", "/images/logos/greatlearning.png", "/images/logos/frontend.png"],
+      lines: ["AI, Digital Marketing & Strategic Comms|IDMC Ghana", "Generative AI|Google Cloud", "CS50: Intro to IT|Harvard University", "Data Analytics with Excel|Great Learning", "Frontend Development|"],
+    },
     items: [
       { title: "AI, Digital Marketing & Strategic Communications", where: "IDMC Ghana" },
       { title: "Generative AI", where: "Google Cloud" },
@@ -78,17 +96,27 @@ const ROWS: Row[] = [
   },
   {
     label: "Capabilities",
-    card: { img: "", big: "Look + logic", tag: "What I do" },
+    card: {
+      img: "", big: "Look + logic", tag: "What I do", kind: "mosaic",
+      imgs: ["/images/website-benansah.png", "/images/system-merchsales.png", "/images/yetoda-01.jpg", "/images/flyer-tropic.jpg"],
+      lines: ["Websites", "Systems", "Branding", "Print"],
+    },
     cols: ["Websites", "Business systems", "Branding", "Graphic design", "Video editing", "Marketing campaigns", "CRM setup", "Data and reporting"],
   },
   {
     label: "Tools",
-    card: { img: "", big: "The kit", tag: "Tools" },
+    card: { img: "", big: "The kit", tag: "Tools", kind: "keys",
+      lines: ["Framer", "Affinity", "CorelDRAW", "Excel", "CRM", "Gen AI"],
+      imgs: ["/images/logos/framer.png", "/images/logos/affinity.png", "/images/logos/coreldraw.png", "/images/logos/excel.png", "/images/logos/crm.png", "/images/logos/genai.png"],
+    },
     cols: ["Framer", "Affinity", "CorelDRAW", "Excel", "CRM software", "Generative AI tools"],
   },
   {
     label: "Let's talk",
-    card: { img: "", big: "Your project", tag: "Next up" },
+    card: {
+      img: "", big: "Your project", tag: "Next up", kind: "chat",
+      lines: ["Hi Richy, I've got a project.", "A website, a logo, and a launch.", "Send it over. I'm up."],
+    },
     cta: true,
   },
 ];
@@ -713,16 +741,359 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   g.closePath();
 }
 
-/* draws one card: your picture, or a studio card (dark, red grid, the mark, a big line) */
-function paintCard(c: HTMLCanvasElement, s: number, img: HTMLImageElement | null, big: string, tag: string, idx: string, display: string) {
+/* cover-fit a picture into a box (in card units) */
+function cover(g: CanvasRenderingContext2D, im: HTMLImageElement, x: number, y: number, w: number, h: number, ay = 0.5) {
+  const r = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+  const iw = im.naturalWidth * r, ih = im.naturalHeight * r;
+  g.drawImage(im, x + (w - iw) / 2, y + (h - ih) * ay, iw, ih);
+}
+const ok = (im: HTMLImageElement | null | undefined): im is HTMLImageElement => !!im && im.naturalWidth > 0;
+const INK = "#28272a", PAPER = "#e7e2da", PAPER2 = "#cdc9c3", RED = "#ed1d04";
+const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+
+/* the big line along the bottom, shrunk to fit */
+function bigLine(g: CanvasRenderingContext2D, big: string, display: string, color: string, y = 560, max = 64) {
+  let fs = max;
+  g.font = `800 ${fs}px ${display}`;
+  while (g.measureText(big).width > 424 && fs > 20) g.font = `800 ${(fs -= 2)}px ${display}`;
+  g.fillStyle = color;
+  g.textBaseline = "alphabetic";
+  g.textAlign = "left";
+  g.fillText(big, 28, y);
+}
+function idxText(g: CanvasRenderingContext2D, idx: string, color: string) {
+  g.fillStyle = color;
+  g.font = `500 13px ${MONO}`;
+  g.textAlign = "right";
+  g.textBaseline = "alphabetic";
+  g.fillText(idx, 452, 46);
+  g.textAlign = "left";
+}
+function gridLines(g: CanvasRenderingContext2D, color: string, step = 24) {
+  g.strokeStyle = color;
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let x = step; x < TEX_W; x += step) g.moveTo(x, 0), g.lineTo(x, TEX_H);
+  for (let y = step; y < TEX_H; y += step) g.moveTo(0, y), g.lineTo(TEX_W, y);
+  g.stroke();
+}
+function wrap(g: CanvasRenderingContext2D, t: string, max: number) {
+  const out: string[] = [];
+  let cur = "";
+  t.split(" ").forEach((w) => {
+    const n = cur ? cur + " " + w : w;
+    if (g.measureText(n).width > max && cur) out.push(cur), (cur = w);
+    else cur = n;
+  });
+  if (cur) out.push(cur);
+  return out;
+}
+
+/* three real pieces fanned out on the dark card */
+function drawFan(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+  g.fillStyle = INK;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+  gridLines(g, "rgba(237,29,4,.10)");
+  const spots = [
+    { x: 146, y: 278, r: -0.2 },
+    { x: 334, y: 278, r: 0.18 },
+    { x: 240, y: 262, r: -0.02 },
+  ];
+  spots.forEach((p, i) => {
+    const im = pics[i];
+    const w = 214, h = 290;
+    g.save();
+    g.translate(p.x, p.y);
+    g.rotate(p.r);
+    g.shadowColor = "rgba(0,0,0,.45)";
+    g.shadowBlur = 24;
+    g.shadowOffsetY = 10;
+    g.fillStyle = PAPER;
+    roundRect(g, -w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 8);
+    g.fill();
+    g.shadowColor = "transparent";
+    g.save();
+    roundRect(g, -w / 2, -h / 2, w, h, 4);
+    g.clip();
+    if (ok(im)) cover(g, im, -w / 2, -h / 2, w, h, 0.3);
+    else (g.fillStyle = "#3a383c"), g.fillRect(-w / 2, -h / 2, w, h);
+    g.restore();
+    g.restore();
+  });
+  const [a, b] = card.lines || [];
+  g.fillStyle = "rgba(205,201,195,.6)";
+  g.font = `500 13px ${MONO}`;
+  if (a) g.fillText(a.toUpperCase(), 28, 488);
+  if (b) {
+    g.textAlign = "right";
+    g.fillText(b.toUpperCase(), 452, 488);
+    g.textAlign = "left";
+  }
+  g.fillStyle = "rgba(237,29,4,.6)";
+  g.fillRect(28, 500, 424, 1.5);
+  bigLine(g, card.big, display, PAPER2);
+  idxText(g, idx, "rgba(205,201,195,.45)");
+}
+
+/* a 2 x 2 grid of real work, each tile labelled */
+function drawMosaic(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+  g.fillStyle = INK;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+  const pad = 14, top = 70, gw = TEX_W - pad * 2, gh = 410;
+  const tw = (gw - pad) / 2, th = (gh - pad) / 2;
+  for (let i = 0; i < 4; i++) {
+    const x = pad + (i % 2) * (tw + pad), y = top + Math.floor(i / 2) * (th + pad);
+    g.save();
+    roundRect(g, x, y, tw, th, 10);
+    g.clip();
+    const im = pics[i];
+    if (ok(im)) cover(g, im, x, y, tw, th, i < 2 ? 0 : 0.35);
+    else (g.fillStyle = "#3a383c"), g.fillRect(x, y, tw, th);
+    const lab = (card.lines || [])[i];
+    if (lab) {
+      g.font = `600 12px ${MONO}`;
+      const lw = g.measureText(lab.toUpperCase()).width + 14;
+      g.fillStyle = "rgba(20,19,22,.82)";
+      roundRect(g, x + 8, y + th - 30, lw, 22, 5);
+      g.fill();
+      g.fillStyle = PAPER;
+      g.textBaseline = "middle";
+      g.fillText(lab.toUpperCase(), x + 15, y + th - 18.5);
+      g.textBaseline = "alphabetic";
+    }
+    g.restore();
+  }
+  bigLine(g, card.big, display, PAPER2, 562, 56);
+  idxText(g, idx, "rgba(205,201,195,.45)");
+}
+
+/* graph paper, a histogram and a bell curve: the statistics degree */
+function drawCurve(g: CanvasRenderingContext2D, card: Card, idx: string, display: string) {
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+  gridLines(g, "rgba(40,39,42,.07)", 12);
+  gridLines(g, "rgba(40,39,42,.12)", 60);
+  const x0 = 40, x1 = 440, base = 400, peak = 190;
+  const pdf = (x: number) => Math.exp(-0.5 * x * x);
+  // histogram
+  const bins = 16, bw = (x1 - x0) / bins;
+  for (let i = 0; i < bins; i++) {
+    const z = -3 + (6 * (i + 0.5)) / bins;
+    const h = peak * pdf(z) * (0.86 + 0.28 * Math.abs(Math.sin(i * 2.3)));
+    g.fillStyle = i === 8 ? RED : "rgba(40,39,42,.16)";
+    g.fillRect(x0 + i * bw + 2, base - h, bw - 4, h);
+  }
+  // the curve
+  g.strokeStyle = INK;
+  g.lineWidth = 2.6;
+  g.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const z = -3 + (6 * i) / 120;
+    const x = x0 + ((x1 - x0) * i) / 120, y = base - peak * pdf(z);
+    i ? g.lineTo(x, y) : g.moveTo(x, y);
+  }
+  g.stroke();
+  // axis, the mean and ±1σ
+  g.strokeStyle = INK;
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(x0 - 10, base);
+  g.lineTo(x1 + 10, base);
+  g.stroke();
+  g.setLineDash([5, 5]);
+  g.strokeStyle = RED;
+  const mx = (x0 + x1) / 2, sd = (x1 - x0) / 6;
+  g.beginPath();
+  g.moveTo(mx, base);
+  g.lineTo(mx, base - peak - 30);
+  g.moveTo(mx - sd, base);
+  g.lineTo(mx - sd, base - peak * pdf(1));
+  g.moveTo(mx + sd, base);
+  g.lineTo(mx + sd, base - peak * pdf(1));
+  g.stroke();
+  g.setLineDash([]);
+  g.font = `500 12px ${MONO}`;
+  g.fillStyle = RED;
+  g.textAlign = "center";
+  g.fillText("μ", mx, base - peak - 38);
+  g.fillStyle = "rgba(40,39,42,.6)";
+  g.fillText("−σ", mx - sd, base + 18);
+  g.fillText("+σ", mx + sd, base + 18);
+  g.textAlign = "left";
+  // small print
+  g.fillStyle = "rgba(40,39,42,.7)";
+  g.font = `500 13px ${MONO}`;
+  (card.lines || []).forEach((l, i) => g.fillText(l, 28, 452 + i * 20));
+  bigLine(g, card.big, display, INK, 562);
+  idxText(g, idx, "rgba(40,39,42,.45)");
+}
+
+/* a stack of certificate slips */
+function drawSlips(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+  g.fillStyle = INK;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+  gridLines(g, "rgba(237,29,4,.10)");
+  const L = card.lines || [];
+  const n = L.length;
+  L.forEach((l, i) => {
+    const [title, from] = l.split("|");
+    const y = 78 + i * 76, rot = (i % 2 ? 1 : -1) * (0.012 + 0.008 * (i % 3));
+    g.save();
+    g.translate(TEX_W / 2, y + 36);
+    g.rotate(rot);
+    g.shadowColor = "rgba(0,0,0,.4)";
+    g.shadowBlur = 14;
+    g.shadowOffsetY = 6;
+    g.fillStyle = i === n - 1 ? PAPER : PAPER2;
+    roundRect(g, -206, -38, 412, 82, 8);
+    g.fill();
+    g.shadowColor = "transparent";
+    // the issuer's logo on a white seal (a red tick until it loads, or if there's none)
+    const logo = pics[i];
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.arc(-170, 2, 24, 0, Math.PI * 2);
+    g.fill();
+    if (ok(logo)) {
+      const r = Math.min(34 / logo.naturalWidth, 34 / logo.naturalHeight);
+      g.drawImage(logo, -170 - (logo.naturalWidth * r) / 2, 2 - (logo.naturalHeight * r) / 2, logo.naturalWidth * r, logo.naturalHeight * r);
+    } else {
+      g.strokeStyle = RED;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(-178, 2);
+      g.lineTo(-172, 9);
+      g.lineTo(-161, -6);
+      g.stroke();
+    }
+    g.fillStyle = INK;
+    g.font = `700 16px ${display}`;
+    const t = wrap(g, title, 330)[0] + (wrap(g, title, 330).length > 1 ? "…" : "");
+    g.fillText(t, -138, -2);
+    g.fillStyle = from ? RED : "rgba(40,39,42,.45)";
+    g.font = `500 11px ${MONO}`;
+    g.fillText((from || "Certificate").toUpperCase(), -138, 18);
+    g.restore();
+  });
+  bigLine(g, card.big, display, PAPER2, 562, 56);
+  idxText(g, idx, "rgba(205,201,195,.45)");
+}
+
+/* keyboard keys, one per tool */
+function drawKeys(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+  g.fillStyle = INK;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+  const L = card.lines || [];
+  const kw = 200, kh = 104, gap = 16, x0 = (TEX_W - kw * 2 - gap) / 2, y0 = 82;
+  L.slice(0, 6).forEach((l, i) => {
+    const x = x0 + (i % 2) * (kw + gap), y = y0 + Math.floor(i / 2) * (kh + gap);
+    const hot = i === 0;
+    // key body and its lit top
+    g.fillStyle = hot ? "#a51403" : "#121114";
+    roundRect(g, x, y + 8, kw, kh - 4, 14);
+    g.fill();
+    g.fillStyle = hot ? RED : "#3a383c";
+    roundRect(g, x, y, kw, kh - 8, 14);
+    g.fill();
+    g.strokeStyle = hot ? "rgba(255,255,255,.25)" : "rgba(255,255,255,.07)";
+    g.lineWidth = 1.5;
+    roundRect(g, x + 6, y + 6, kw - 12, kh - 20, 10);
+    g.stroke();
+    g.fillStyle = hot ? "#fff" : PAPER;
+    g.font = `700 22px ${display}`;
+    g.fillText(l, x + 18, y + kh - 26);
+    g.fillStyle = hot ? "rgba(255,255,255,.7)" : "rgba(205,201,195,.4)";
+    g.font = `500 11px ${MONO}`;
+    g.textAlign = "right";
+    g.fillText(String(i + 1).padStart(2, "0"), x + kw - 16, y + 26);
+    g.textAlign = "left";
+    // the tool's logo on a small white tile
+    const logo = pics[i];
+    if (ok(logo)) {
+      g.fillStyle = "#fff";
+      roundRect(g, x + 16, y + 12, 42, 42, 10);
+      g.fill();
+      const r = Math.min(36 / logo.naturalWidth, 36 / logo.naturalHeight);
+      g.drawImage(logo, x + 37 - (logo.naturalWidth * r) / 2, y + 33 - (logo.naturalHeight * r) / 2, logo.naturalWidth * r, logo.naturalHeight * r);
+    }
+  });
+  bigLine(g, card.big, display, PAPER2, 562);
+  idxText(g, idx, "rgba(205,201,195,.45)");
+}
+
+/* a phone chat: their message, then your reply */
+function drawChat(g: CanvasRenderingContext2D, card: Card, idx: string, display: string) {
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, TEX_W, TEX_H);
+  gridLines(g, "rgba(40,39,42,.06)");
+  // phone
+  const px = 70, py = 70, pw = 340, ph = 420;
+  g.fillStyle = INK;
+  roundRect(g, px, py, pw, ph, 34);
+  g.fill();
+  g.fillStyle = "#1b1a1d";
+  roundRect(g, px + 10, py + 10, pw - 20, ph - 20, 26);
+  g.fill();
+  g.fillStyle = INK;
+  roundRect(g, px + pw / 2 - 40, py + 18, 80, 18, 9);
+  g.fill();
+  g.fillStyle = "rgba(205,201,195,.5)";
+  g.font = `500 11px ${MONO}`;
+  g.textAlign = "center";
+  g.fillText("04:00", px + pw / 2, py + 62);
+  g.textAlign = "left";
+  const L = card.lines || [];
+  let y = py + 86;
+  g.font = `500 16px ${display}`;
+  L.forEach((l, i) => {
+    const me = i === L.length - 1;
+    const lines = wrap(g, l, 200);
+    const bw = Math.max(...lines.map((t) => g.measureText(t).width)) + 28, bh = lines.length * 22 + 18;
+    const bx = me ? px + pw - 26 - bw : px + 26;
+    g.fillStyle = me ? RED : "#3a383c";
+    roundRect(g, bx, y, bw, bh, 16);
+    g.fill();
+    g.fillStyle = me ? "#fff" : PAPER;
+    lines.forEach((t, k) => g.fillText(t, bx + 14, y + 29 + k * 22));
+    y += bh + 12;
+  });
+  // typing dots
+  g.fillStyle = "#3a383c";
+  roundRect(g, px + 26, y, 66, 34, 17);
+  g.fill();
+  g.fillStyle = "rgba(205,201,195,.6)";
+  [0, 1, 2].forEach((k) => {
+    g.beginPath();
+    g.arc(px + 44 + k * 15, y + 17, 4, 0, Math.PI * 2);
+    g.fill();
+  });
+  bigLine(g, card.big, display, INK, 562);
+  idxText(g, idx, "rgba(40,39,42,.45)");
+}
+
+/* draws one card: your picture, one of the drawn kinds above, or the plain studio card (dark, red grid, the mark, a big line) */
+function paintCard(c: HTMLCanvasElement, s: number, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
+  const { big, tag } = card;
+  const img = card.img ? pics[0] : null;
   const g = c.getContext("2d")!;
   const w = TEX_W * s, h = TEX_H * s;
   g.clearRect(0, 0, w, h);
   g.save();
   roundRect(g, 0, 0, w, h, 22 * s);
   g.clip();
-  const mono = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
-  if (img && img.naturalWidth) {
+  const mono = MONO;
+  const drawn = !ok(img) && card.kind;
+  if (drawn) {
+    g.save();
+    g.scale(s, s);
+    if (card.kind === "fan") drawFan(g, card, pics, idx, display);
+    else if (card.kind === "mosaic") drawMosaic(g, card, pics, idx, display);
+    else if (card.kind === "curve") drawCurve(g, card, idx, display);
+    else if (card.kind === "slips") drawSlips(g, card, pics, idx, display);
+    else if (card.kind === "keys") drawKeys(g, card, pics, idx, display);
+    else if (card.kind === "chat") drawChat(g, card, idx, display);
+    g.restore();
+  } else if (img && img.naturalWidth) {
     const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
     const iw = img.naturalWidth * r, ih = img.naturalHeight * r;
     g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
@@ -803,7 +1174,7 @@ void main(){
   gl_FragColor=vec4(col.rgb*sh+hi,1.)*al*col.a;
 }`;
 
-function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement | null>; rows: React.RefObject<HTMLDivElement | null>; cards: { img: string; big: string; tag: string }[] }) {
+function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement | null>; rows: React.RefObject<HTMLDivElement | null>; cards: Card[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current!;
@@ -819,25 +1190,25 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
       return c;
     });
     const stale = cards.map(() => true); // needs uploading to the GPU
-    const imgs: (HTMLImageElement | null)[] = cards.map(() => null);
+    const imgs: (HTMLImageElement | null)[][] = cards.map(() => []);
     let dirty = true;
     const paint = (i: number) => {
-      paintCard(texs[i], s, imgs[i], cards[i].big, cards[i].tag, `${String(i).padStart(2, "0")}/${String(n - 1).padStart(2, "0")}`, display);
+      paintCard(texs[i], s, cards[i], imgs[i], `${String(i).padStart(2, "0")}/${String(n - 1).padStart(2, "0")}`, display);
       stale[i] = true;
       dirty = true;
     };
     cards.forEach((c, i) => {
       paint(i);
-      if (c.img) {
+      (c.img ? [c.img] : c.imgs || []).forEach((src, k) => {
         const im = new Image();
         im.decoding = "async";
-        if (/^https?:/.test(c.img) && !c.img.startsWith(location.origin)) im.crossOrigin = "anonymous";
+        if (/^https?:/.test(src) && !src.startsWith(location.origin)) im.crossOrigin = "anonymous";
         im.onload = () => {
-          imgs[i] = im;
+          imgs[i][k] = im;
           paint(i);
         };
-        im.src = c.img;
-      }
+        im.src = src;
+      });
     });
     (document.fonts?.ready || Promise.resolve()).then(() => cards.forEach((_, i) => paint(i)));
 
@@ -894,7 +1265,7 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texs[i]);
       } catch {
         // a picture from another site without CORS can't go to the GPU: fall back to the drawn card
-        imgs[i] = null;
+        imgs[i] = [];
         paint(i);
       }
     };
@@ -1118,7 +1489,7 @@ function TravelCard({ slot, rows, cards }: { slot: React.RefObject<HTMLElement |
 function Details({ slot }: { slot: React.RefObject<HTMLElement | null> }) {
   const rows = useRef<HTMLDivElement>(null);
   const email = EMAIL || CONTACT.email;
-  const cards = [{ img: PHOTO, big: NAME + ".", tag: PHOTO ? NAME : "Your photo · 4:5" }, ...ROWS.map((r) => r.card)];
+  const cards: Card[] = [{ img: PHOTO, big: NAME + ".", tag: PHOTO ? NAME : "Your photo · 4:5" }, ...ROWS.map((r) => r.card)];
   useEffect(() => {
     // each row's write-up slides in from the side opposite the card
     const els = rows.current!.querySelectorAll<HTMLElement>(".lns-ab__row");
