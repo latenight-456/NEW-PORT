@@ -27,6 +27,7 @@ export type Case = {
   role: string;
   img?: string;
   video?: string; // optional short silent loop: plays in the case study instead of img, with img as its poster. Use VIDEO_CDN + a file in public/video (see LaunchVideo for why)
+  tall?: boolean; // the picture is a portrait flyer: gives it the taller frame flyers get, whatever the kind
   art?: "logo";
   brief: string;
   did: string[];
@@ -720,7 +721,8 @@ export const CASES: Case[] = [
   },
   {
     title: "Asutuare Poultry Farms",
-    kind: "Flyer",
+    kind: "Brand identity",
+    tall: true,
     build: "flyer",
     year: "2026",
     client: "",
@@ -1789,7 +1791,8 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
     [LABELS.year, c.year],
     [LABELS.type, c.kind],
   ];
-  const aspect = c.art ? 2.2 : c.kind === "Flyer" ? 1.1 : 1.7;
+  const portrait = c.kind === "Flyer" || !!c.tall;
+  const aspect = c.art ? 2.2 : portrait ? 1.1 : 1.7;
   return (
     <div ref={sheet} className={"lns-wg__case lns-wg__ui" + (going ? " is-going" : "")} role="dialog" aria-modal="true" aria-label={c.title} onWheel={(e) => e.stopPropagation()}>
       <button ref={closeBtn} type="button" className="lns-wg__x" onClick={close} aria-label={LABELS.close}>
@@ -1805,7 +1808,7 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
           {c.video && !reduce ? (
             <video src={c.video} poster={c.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
           ) : (
-            <Pic c={c} crop={c.kind === "Flyer" ? [50, 35, 1] : [50, 20, 1]} way={0} eager />
+            <Pic c={c} crop={portrait ? [50, 35, 1] : [50, 20, 1]} way={0} eager />
           )}
         </div>
         <div className="lns-wg__body">
