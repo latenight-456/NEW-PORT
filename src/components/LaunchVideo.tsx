@@ -10,7 +10,7 @@ import { openContactOverlay } from "./ContactOverlay";
 // Served from jsDelivr (a mirror of the GitHub repo): phones, iPhones above all, only play video from a host that
 // answers byte-range requests, and the AI Studio host does not. Pinned to a commit so the cache never goes stale;
 // after replacing a video in public/video, update the commit id here.
-const CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@1e57975856ef65a340fb34264a6c7a255dc3da50/public/video/";
+const CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@46c9da2d0af0f09720120ff79f72d2cdf29e4c49/public/video/";
 const WIDE = { src: CDN + "launch-16x9.mp4" };
 const TALL = { src: CDN + "launch-9x16.mp4" };
 
