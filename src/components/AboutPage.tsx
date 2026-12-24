@@ -106,10 +106,10 @@ const ROWS: Row[] = [
   {
     label: "Tools",
     card: { img: "", big: "The kit", tag: "Tools", kind: "keys",
-      lines: ["Framer", "Affinity", "CorelDRAW", "Excel", "CRM", "Gen AI"],
-      imgs: ["/images/logos/framer.png", "/images/logos/affinity.png", "/images/logos/coreldraw.png", "/images/logos/excel.png", "/images/logos/crm.png", "/images/logos/genai.png"],
+      lines: ["Framer", "Affinity", "CorelDRAW", "Excel", "CRM", "Claude", "Gemini"],
+      imgs: ["/images/logos/framer.png", "/images/logos/affinity.png", "/images/logos/coreldraw.png", "/images/logos/excel.png", "/images/logos/crm.png", "/images/logos/claude.png", "/images/logos/gemini.png"],
     },
-    cols: ["Framer", "Affinity", "CorelDRAW", "Excel", "CRM software", "Generative AI tools"],
+    cols: ["Framer", "Affinity", "CorelDRAW", "Excel", "CRM software", "Claude", "Gemini"],
   },
   {
     label: "Let's talk",
@@ -983,39 +983,48 @@ function drawSlips(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElem
 function drawKeys(g: CanvasRenderingContext2D, card: Card, pics: (HTMLImageElement | null)[], idx: string, display: string) {
   g.fillStyle = INK;
   g.fillRect(0, 0, TEX_W, TEX_H);
-  const L = card.lines || [];
-  const kw = 200, kh = 104, gap = 16, x0 = (TEX_W - kw * 2 - gap) / 2, y0 = 82;
-  L.slice(0, 6).forEach((l, i) => {
+  const L = (card.lines || []).slice(0, 8);
+  // two keys a row; more rows make shorter keys, and an odd last key spans the row
+  const rows = Math.ceil(L.length / 2);
+  const gap = rows > 3 ? 12 : 16, kw = 200, kh = Math.min(104, (404 - gap * (rows - 1)) / rows);
+  const x0 = (TEX_W - kw * 2 - gap) / 2, y0 = 80;
+  L.forEach((l, i) => {
+    const w = i === L.length - 1 && i % 2 === 0 ? kw * 2 + gap : kw;
     const x = x0 + (i % 2) * (kw + gap), y = y0 + Math.floor(i / 2) * (kh + gap);
+    const top = kh - 8, mid = y + top / 2;
     const hot = i === 0;
     // key body and its lit top
     g.fillStyle = hot ? "#a51403" : "#121114";
-    roundRect(g, x, y + 8, kw, kh - 4, 14);
+    roundRect(g, x, y + 8, w, kh - 4, 14);
     g.fill();
     g.fillStyle = hot ? RED : "#3a383c";
-    roundRect(g, x, y, kw, kh - 8, 14);
+    roundRect(g, x, y, w, top, 14);
     g.fill();
     g.strokeStyle = hot ? "rgba(255,255,255,.25)" : "rgba(255,255,255,.07)";
     g.lineWidth = 1.5;
-    roundRect(g, x + 6, y + 6, kw - 12, kh - 20, 10);
+    roundRect(g, x + 6, y + 6, w - 12, top - 12, 10);
     g.stroke();
+    // the tool's logo on a small white tile, its name beside it
+    const logo = pics[i];
+    let tx = x + 18;
+    if (ok(logo)) {
+      g.fillStyle = "#fff";
+      roundRect(g, x + 16, mid - 21, 42, 42, 10);
+      g.fill();
+      const r = Math.min(34 / logo.naturalWidth, 34 / logo.naturalHeight);
+      g.drawImage(logo, x + 37 - (logo.naturalWidth * r) / 2, mid - (logo.naturalHeight * r) / 2, logo.naturalWidth * r, logo.naturalHeight * r);
+      tx = x + 70;
+    }
     g.fillStyle = hot ? "#fff" : PAPER;
-    g.font = `700 22px ${display}`;
-    g.fillText(l, x + 18, y + kh - 26);
+    g.font = `700 ${l.length > 8 ? 19 : 22}px ${display}`;
+    g.textBaseline = "middle";
+    g.fillText(l, tx, mid + 1);
+    g.textBaseline = "alphabetic";
     g.fillStyle = hot ? "rgba(255,255,255,.7)" : "rgba(205,201,195,.4)";
     g.font = `500 11px ${MONO}`;
     g.textAlign = "right";
-    g.fillText(String(i + 1).padStart(2, "0"), x + kw - 16, y + 26);
+    g.fillText(String(i + 1).padStart(2, "0"), x + w - 14, y + 22);
     g.textAlign = "left";
-    // the tool's logo on a small white tile
-    const logo = pics[i];
-    if (ok(logo)) {
-      g.fillStyle = "#fff";
-      roundRect(g, x + 16, y + 12, 42, 42, 10);
-      g.fill();
-      const r = Math.min(36 / logo.naturalWidth, 36 / logo.naturalHeight);
-      g.drawImage(logo, x + 37 - (logo.naturalWidth * r) / 2, y + 33 - (logo.naturalHeight * r) / 2, logo.naturalWidth * r, logo.naturalHeight * r);
-    }
   });
   bigLine(g, card.big, display, PAPER2, 562);
   idxText(g, idx, "rgba(205,201,195,.45)");
