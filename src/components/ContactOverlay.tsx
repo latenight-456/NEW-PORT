@@ -37,11 +37,19 @@ const REPLY_BY = [
   { label: "A quick call", needsPhone: true },
   ...(WHATSAPP ? [{ label: "On WhatsApp", needsPhone: true }] : []),
 ];
+/* The free-design ticket for people who found every hidden star (opened from EasterEggs.tsx). */
+const TICKET_CODE = "NIGHTOWL"; // same code as the reward card
+const TICKET_TITLE = "You found them all. Claim your free design.";
+const PRIZES = [
+  { label: "A flyer", phrase: "a flyer" },
+  { label: "A poster", phrase: "a poster" },
+  { label: "A social post", phrase: "a social post" },
+];
 /* =============================================================== */
 
 const OPEN_EVENT = "lns:open-contact";
-export function openContactOverlay() {
-  window.dispatchEvent(new Event(OPEN_EVENT));
+export function openContactOverlay(view: "cards" | "ticket" = "cards") {
+  window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: view }));
 }
 
 type Phase = "closed" | "opening" | "open" | "closing";
@@ -195,7 +203,61 @@ function QuestionForm() {
   );
 }
 
-type View = "cards" | "form" | "question";
+/* Goes out through WhatsApp or the visitor's email app, so it needs no form endpoint. */
+function TicketForm() {
+  const [prize, setPrize] = useState<Pick>(null);
+  const [name, setName] = useState("");
+  const [about, setAbout] = useState("");
+
+  const text = `Hi, I'm ${name.trim()}. I found every star on your website and I'm claiming my free design${
+    prize !== null ? `: ${PRIZES[prize].phrase}` : ""
+  }.\n\nIt's for: ${about.trim()}\n\nTicket: ${TICKET_CODE}`;
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const by = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+    if (by === "email" || !WHATSAPP)
+      window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(`Free design ticket: ${TICKET_CODE}`)}&body=${encodeURIComponent(text)}`;
+    else window.open(`https://wa.me/${WHATSAPP.replace(/[^\d]/g, "")}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  };
+
+  return (
+    <form className="lns-ct__card" onSubmit={submit}>
+      <div className="lns-ct__taps">
+        <p className="lns-ct__taps-title">Ticket {TICKET_CODE}</p>
+        <ChipGroup label="What should I design for you?" options={PRIZES} value={prize} onChange={setPrize} />
+      </div>
+      <label className="lns-ct__field">
+        <span>Your name</span>
+        <input required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label className="lns-ct__field">
+        <span>What is it for?</span>
+        <textarea
+          required
+          rows={3}
+          value={about}
+          placeholder="Your business, your event, the date you need it."
+          onChange={(e) => setAbout(e.target.value)}
+        />
+      </label>
+      {WHATSAPP && (
+        <button className="lns-ct__send" type="submit" value="whatsapp">
+          <span>Send on WhatsApp</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 19L19 5M8 5h11v11" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
+      <button className="lns-ov__back lns-ov__by-email" type="submit" value="email">
+        Send by email instead
+      </button>
+      <p className="lns-ct__fine">First 10 people only. One free design each.</p>
+    </form>
+  );
+}
+
+type View = "cards" | "form" | "question" | "ticket";
 
 export default function ContactOverlay() {
   const [phase, setPhase] = useState<Phase>("closed");
@@ -219,11 +281,11 @@ export default function ContactOverlay() {
     timers.current = [];
   };
 
-  const open = useCallback(() => {
+  const open = useCallback((e: Event) => {
     if (phase === "open" || phase === "opening") return;
     returnFocus.current = document.activeElement as HTMLElement;
     clearTimers();
-    setView("cards");
+    setView((e as CustomEvent).detail === "ticket" ? "ticket" : "cards");
     setSwapped(false);
     setPhase("opening");
   }, [phase]);
@@ -347,7 +409,7 @@ export default function ContactOverlay() {
           <span /> Let's talk
         </p>
         <h2 id="lns-ov-title" ref={titleRef} className="lns-ov__title">
-          Welcome! It's great to meet you.
+          {view === "ticket" ? TICKET_TITLE : "Welcome! It's great to meet you."}
         </h2>
         {view !== "cards" ? (
           <div className="lns-ov__view lns-ov__form" key={view}>
@@ -355,7 +417,7 @@ export default function ContactOverlay() {
             <button type="button" className="lns-ov__back" onClick={() => show("cards")}>
               <Arrow /> Back
             </button>
-            <div className="lns-ct">{view === "form" ? <ContactForm /> : <QuestionForm />}</div>
+            <div className="lns-ct">{view === "form" ? <ContactForm /> : view === "ticket" ? <TicketForm /> : <QuestionForm />}</div>
           </div>
         ) : (
           <div className="lns-ov__view lns-ov__cards" key="cards">
@@ -495,6 +557,7 @@ const CSS = `
 button.lns-ov__card{font:inherit;text-align:left;cursor:pointer;width:100%;appearance:none;-webkit-appearance:none}
 
 /* 6. the form view: the Contact page's own form, as a paper card on the dark veil */
+.lns-ov .lns-ov__by-email{margin:14px 0 0;color:#28272a;border-color:rgba(40,39,42,.35)}
 .lns-ov.is-swapped .lns-ov__view{animation:lns-ov-swap .5s var(--ease) both}
 .lns-ov.is-swapped .lns-ov__card{opacity:1;transform:none;transition-delay:0s}
 @keyframes lns-ov-swap{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}

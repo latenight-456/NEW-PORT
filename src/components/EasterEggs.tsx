@@ -22,9 +22,9 @@ import { openContactOverlay } from "./ContactOverlay";
 
 /* ===================== CONFIG: edit these ===================== */
 const REWARD_TITLE = "You found every star.";
-const REWARD_TEXT = "Hardly anyone does. Mention the code below when you get in touch and I'll know you looked closely.";
+const REWARD_TEXT = "The first 10 people to get here win a free design: a flyer, a poster or a social post. Submit your ticket to claim yours.";
 const REWARD_CODE = "NIGHTOWL";
-const REWARD_CTA = "Let's talk";
+const REWARD_CTA = "Submit my ticket";
 const LOGO_CLICKS = 5; // nav logo clicks needed...
 const LOGO_WINDOW = 2000; // ...within this many ms
 const WORD = "latenight"; // the word to type
@@ -369,7 +369,7 @@ export default function EasterEggs() {
                 className="lns-egg__cta"
                 onClick={() => {
                   setReward(false);
-                  openContactOverlay();
+                  openContactOverlay("ticket");
                 }}
               >
                 {REWARD_CTA}
