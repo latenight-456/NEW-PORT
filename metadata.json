@@ -1,6 +1,6 @@
 {
-  "name": "Latenight Studio Hero",
-  "description": "Richy's Late Night Studio hero section with interactive pill toggling, doodle hint, and animated DESIGN artwork.",
+  "name": "Late Night Studio",
+  "description": "I'm Richy, a designer and developer in Accra. I build brands, websites, systems, flyers and videos. See the work, then tell me what you need.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

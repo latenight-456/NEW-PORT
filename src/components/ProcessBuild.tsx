@@ -68,7 +68,7 @@ const FLYER = {
   reply: "Let's make it hot.",
   /* the finished flyer. Upload it to your project (e.g. public/images/) and put its path here.
      The build draws its layout and type, then this photo paints in over it. */
-  image: "/images/tropic-like-its-hot.jpg",
+  image: "/images/flyer-tropic.jpg",
   // the type on the flyer, so the build writes the same words before the photo goes in
   h1: "TROPIC",
   h2: "LIKE IT'S",
