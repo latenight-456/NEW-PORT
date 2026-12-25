@@ -98,7 +98,7 @@ const ROWS: Row[] = [
     label: "Capabilities",
     card: {
       img: "", big: "Look + logic", tag: "What I do", kind: "mosaic",
-      imgs: ["/images/website-benansah.png", "/images/system-merchsales.png", "/images/yetoda-01.jpg", "/images/flyer-tropic.jpg"],
+      imgs: ["/images/website-benansah-v2.png", "/images/system-merchsales-v3.png", "/images/yetoda-01.jpg", "/images/flyer-tropic.jpg"],
       lines: ["Websites", "Systems", "Branding", "Print"],
     },
     cols: ["Websites", "Business systems", "Branding", "Graphic design", "Video editing", "Marketing campaigns", "CRM setup", "Data and reporting"],

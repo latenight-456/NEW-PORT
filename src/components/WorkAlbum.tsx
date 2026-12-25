@@ -233,6 +233,8 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
 
   if (!PAGES.length) return null;
   const page = PAGES[Math.min(cur, PAGES.length - 1)];
+  // the open page plays its project's loop (if it has one); the others stay still so only one video runs
+  const still = typeof window !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const c = CASES[page.ci];
   return (
     <section ref={sec} className="lns-wb" style={{ height: `calc(100vh + ${(N - 1) * STEP}vh)` }} aria-label={title}>
@@ -274,6 +276,9 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
                   </>
                 ) : (
                   <Pic c={pc} crop={[50, 30, 1]} way={0} />
+                )}
+                {pc.video && !pg.src && i === cur && !still && (
+                  <video className="lns-wb__vid" src={pc.video} poster={pc.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
                 )}
                 <span className="lns-wb__shade" aria-hidden="true" />
               </button>
@@ -335,6 +340,7 @@ const CSS = `
 .lns-wb__page img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .lns-wb__page img.lns-wb__img{object-position:50% 30%}
 .lns-wb__page img.lns-wb__bg{display:none}
+.lns-wb__page video.lns-wb__vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;pointer-events:none}
 .lns-wb__page.is-tall img.lns-wb__bg{display:block;object-fit:cover;filter:blur(18px) brightness(.75);transform:scale(1.15)}
 .lns-wb__page.is-tall img.lns-wb__img{object-fit:contain;object-position:50% 50%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
 .lns-wb__page .lns-wg__art{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}

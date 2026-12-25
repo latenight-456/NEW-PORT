@@ -40,8 +40,8 @@ const SERVICES: {
     text: "Custom websites designed and built around your business, easy to keep up to date.",
     tags: ["Business sites", "E-commerce", "Landing pages"],
     build: "web",
-    screen: "/images/website-benansah.png", // Benansah Financial Solutions
-    thumb: "/images/website-benansah.png",
+    screen: "/images/website-benansah-v2.png", // Benansah Financial Solutions
+    thumb: "/images/website-benansah-v2.png",
     thumbPos: "left top",
   },
   {
@@ -50,8 +50,8 @@ const SERVICES: {
     text: "Business systems for bookings, stock, staff and customers, built around how your team already works.",
     tags: ["Dashboards", "Bookings & inventory", "Automations"],
     build: "system",
-    screen: "/images/system-merchsales.png", // MerchSales performance dashboard
-    thumb: "/images/system-merchsales.png",
+    screen: "/images/system-merchsales-v3.png", // MerchSales performance dashboard
+    thumb: "/images/system-merchsales-v3.png",
     thumbPos: "left top",
   },
   {

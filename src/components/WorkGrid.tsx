@@ -46,7 +46,8 @@ export const CASES: Case[] = [
     year: "", // TODO
     client: "Benansah Financial Solutions",
     role: "Design and build", // TODO: check
-    img: "/images/website-benansah.png",
+    img: "/images/website-benansah-v2.png",
+    video: VIDEO_CDN + "benansah-loop.mp4",
     brief: "Loans for Ghanaian businesses: a site that explains the offer fast and gets people to apply or call.", // TODO: your words
     did: ["Homepage and loan pages", "Apply-for-loan flow", "Click-to-call and Mobile Money messaging"], // TODO: check
     result: "",
@@ -63,12 +64,13 @@ export const CASES: Case[] = [
     year: "",
     client: "", // TODO
     role: "Design and build",
-    img: "/images/system-merchsales.png",
+    img: "/images/system-merchsales-v3.png",
+    video: VIDEO_CDN + "merchsales-loop.mp4",
     brief: "A team and sales dashboard for a merchandising business: modern trade, mall and market promoters in one place.", // TODO: your words
     did: ["Team management screens", "Promoter and member counts per team", "Sync and export"], // TODO: check
     result: "",
     url: "",
-    gallery: ["/images/merchsales-01.jpg", "/images/merchsales-02.jpg", "/images/merchsales-03.jpg", "/images/merchsales-04.jpg"],
+    gallery: ["/images/merchsales-01-v2.jpg", "/images/merchsales-02-v2.jpg", "/images/merchsales-03-v2.jpg", "/images/merchsales-04.jpg"],
   },
   {
     title: "Aduane Boutique",
@@ -78,6 +80,7 @@ export const CASES: Case[] = [
     client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-aduane.jpg",
+    video: VIDEO_CDN + "aduane-loop.mp4",
     brief: "A concept for an Osu chop bar serving Ghanaian classics in clay asanka bowls. The goal: make the food look as good as it tastes and get people ordering ahead for pickup.",
     did: ["Hover-to-reveal EAT. DRINK. CHILL. hero", "3D asanka platter you can spin and inspect", "Menu with filters and a pickup bag"],
     result: "",
@@ -136,6 +139,7 @@ export const CASES: Case[] = [
     client: "", // TODO: "Elique Advertising Ltd", or "Concept (self-initiated)"
     role: "Design and build",
     img: "/images/website-elique.jpg",
+    video: VIDEO_CDN + "elique-loop.mp4",
     brief: "An outdoor advertising company with billboards across Accra: a site that shows off its prime locations and gets brands to book a board.", // TODO: your words
     did: ["Full-bleed OWN THE SKYLINE hero", "Billboard inventory by location", "Book-a-board flow"],
     result: "",
@@ -150,11 +154,27 @@ export const CASES: Case[] = [
     client: "", // TODO: client name, or "Concept (self-initiated)"
     role: "Design and build",
     img: "/images/website-citecheck.jpg",
+    video: VIDEO_CDN + "citecheck-loop.mp4",
     brief: "A service that gets brands recommended by ChatGPT, Perplexity and Gemini: a loud, poster-style site that explains AI search and books a free check.", // TODO: your words
     did: ["Poster-type hero and stats", "Three-step how-it-works", "Free-check and email sign-up"],
     result: "",
     url: "",
     gallery: ["/images/citecheck-01.jpg", "/images/citecheck-02.jpg", "/images/citecheck-03.jpg"],
+  },
+  {
+    title: "UnflattenAI",
+    kind: "Website",
+    build: "web",
+    year: "2026",
+    client: "", // TODO: client name, or leave blank
+    role: "Design and build",
+    img: "/images/website-unflatten.jpg",
+    video: VIDEO_CDN + "unflatten-loop.mp4",
+    brief: "A tool that breaks a flat image back into editable prompt layers, so designers can rebuild and remix it.", // TODO: your words
+    did: ["Sky-blue hero with layer cards", "Upload-your-image flow", "How-it-works and feature sections"],
+    result: "",
+    url: "",
+    gallery: [],
   },
   {
     title: "Social Command",
