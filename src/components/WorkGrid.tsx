@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BuildKey, MARK_D, MARK_VB } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
+import useBackClose from "./useBackClose";
 
 /* Late Night Studio: "The rest of the work", the endless bento grid that ends every "Watch it get built".
    After a build finishes you scroll into a dark wall of your flyers, websites, systems and brand identities.
@@ -1577,6 +1578,7 @@ export default function WorkGrid({ from, onCta }: { from?: BuildKey; onCta?: () 
   const [dims, setDims] = useState({ u: 170, g: 14, nx: 3, ny: 3 });
   const [base, setBase] = useState({ cx: 0, cy: 0 }); // which copy is top-left (for the alternating pattern)
   const [open, setOpen] = useState<{ i: number; from: DOMRect | null } | null>(null);
+  useBackClose(!!open, () => setOpen(null)); // phone Back closes the case study, not the site
   const [active, setActive] = useState(false);
   const pan = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
 

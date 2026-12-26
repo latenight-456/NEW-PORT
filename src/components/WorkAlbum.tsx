@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CASES, CaseStudy, Pic, CSS as CASE_CSS } from "./WorkGrid";
+import useBackClose from "./useBackClose";
 
 /* Late Night Studio: "The work", the page-flip album at the end of the Work section.
    Every project is a few pages in a book: the open page faces you, the rest stand edge-on in two stacks.
@@ -45,6 +46,7 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
   const [open, setOpen] = useState<{ i: number; from: DOMRect | null } | null>(null);
   const openRef = useRef(open);
   openRef.current = open;
+  useBackClose(!!open, () => setOpen(null)); // phone Back closes the case study, not the site
 
   // where the section sits in its scroller, and how much scroll one page takes
   const geo = () => {
@@ -171,20 +173,19 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
       t.lt = now;
       const W = pages.current[0]?.offsetWidth || 300;
       const { per } = geo();
-      const want = Math.max(0, Math.min(N - 1, t.from - dx / (W * 0.55)));
+      // the page follows the finger, but one swipe never goes further than the next or previous page
+      const home = Math.round(t.from);
+      const want = Math.max(0, home - 1, Math.min(N - 1, home + 1, t.from - dx / (W * 0.55)));
       scrollBy_((want - at()) * per);
     };
     const onTEnd = () => {
       if (!t) return;
       if (t.axis === "x") {
         stage.classList.remove("is-dragging");
-        // a quick flick or a swipe of more than ~40px always moves at least one page in its direction
-        const now = at(), total = t.lx - t.x, fast = Math.abs(t.v) > 0.35;
-        let k = Math.round(now);
-        if (fast || Math.abs(total) > 40) {
-          const d = -Math.sign(fast ? t.v : total);
-          k = d > 0 ? Math.max(k, Math.floor(now + 0.001) + 1) : Math.min(k, Math.ceil(now - 0.001) - 1);
-        }
+        // one swipe turns exactly one page: a quick flick or a swipe of more than ~40px turns it, a shorter one springs back
+        const total = t.lx - t.x, fast = Math.abs(t.v) > 0.35, home = Math.round(t.from);
+        let k = home;
+        if (fast || Math.abs(total) > 40) k = home - Math.sign(fast ? t.v : total);
         goTo(k);
         setTimeout(() => (pos.current.drag = null), 0); // swallow the tap that ends a swipe
       }

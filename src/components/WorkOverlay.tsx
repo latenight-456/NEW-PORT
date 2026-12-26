@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import WorkAlbum from "./WorkAlbum";
 import { CASES } from "./WorkGrid";
 import { openContactOverlay } from "./ContactOverlay";
+import useBackClose from "./useBackClose";
 
 /* Late Night Studio: the My Work layer. Opens from "My Work" in the nav (call openWork(event)).
    The page opens as a circle from where you clicked and shows every project as a page-flip book (WorkAlbum):
@@ -69,6 +70,9 @@ export default function WorkOverlay() {
     if (!el || reduced()) return done();
     el.animate([{ clipPath: circle(far(open), open) }, { clipPath: circle(0, open) }], { duration: 650, easing: EASE, fill: "forwards" }).onfinish = done;
   };
+
+  // the phone's Back button closes the book instead of leaving the site
+  useBackClose(!!open, () => close());
 
   // the way in: a circle that grows from the click
   useLayoutEffect(() => {

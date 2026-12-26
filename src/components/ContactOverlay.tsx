@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ContactForm, ChipGroup, CONTACT, FORM_ENDPOINT, CONTACT_CSS } from "./ContactPage";
+import { ContactForm, ChipGroup, CONTACT, FORM_ENDPOINT, postForm, CONTACT_CSS } from "./ContactPage";
+import useBackClose from "./useBackClose";
 
 /* Late Night Studio: "Let's talk" overlay.
    Choreography (taken from the reference):
@@ -127,16 +128,7 @@ function QuestionForm() {
       return;
     }
     setStatus("sending");
-    try {
-      const res = await fetch(FORM_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
-      });
-      setStatus(res.ok ? "sent" : "error");
-    } catch {
-      setStatus("error");
-    }
+    setStatus((await postForm(`Question from ${name}`, payload)) ? "sent" : "error");
   };
 
   if (status === "sent")
@@ -301,6 +293,9 @@ export default function ContactOverlay() {
       }, 450)
     );
   }, [phase]);
+
+  // the phone's Back button closes the overlay instead of leaving the site
+  useBackClose(phase === "opening" || phase === "open", () => close());
 
   useEffect(() => {
     window.addEventListener(OPEN_EVENT, open);

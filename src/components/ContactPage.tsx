@@ -10,11 +10,43 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 const CONTACT = {
   email: "richyantwi456@gmail.com",
   phone: "+233 55 488 6122",
+  whatsapp: "233554886122", // country code + number, digits only ("" hides every WhatsApp button)
   replyPromise: "I reply within a day, and I only use your details to answer you. No mailing lists. We agree on scope, timing and price before any work begins.",
 };
-/* Where the form posts. Leave "" to fall back to opening the visitor's email app with the message filled in.
-   Free options: https://formspree.io or https://web3forms.com (paste their endpoint URL here). */
-const FORM_ENDPOINT = "";
+/* Where the form posts. FormSubmit (free, no account) emails every enquiry to CONTACT.email.
+   ONE-TIME SETUP: the first enquiry sends an "Activate form" email to that address. Click it, or nothing gets delivered.
+   After activating, FormSubmit also gives you a random alias: you can paste "https://formsubmit.co/ajax/<alias>" here
+   to keep the address out of the code. Leave "" to fall back to opening the visitor's email app. */
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/" + CONTACT.email;
+
+/* Posts an enquiry to FORM_ENDPOINT. True only when the service says it was accepted. */
+async function postForm(subject: string, fields: Record<string, string>): Promise<boolean> {
+  try {
+    const res = await fetch(FORM_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ _subject: subject, _template: "table", _replyto: fields.email || "", ...fields }),
+    });
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => ({}));
+    return !(data && (data.success === false || data.success === "false"));
+  } catch {
+    return false;
+  }
+}
+
+/* Opens WhatsApp (app on phones, web on computers) with the message written out. */
+const whatsappTo = (text: string) =>
+  window.open(`https://wa.me/${CONTACT.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`, "_blank", "noopener");
+
+const WhatsAppIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="currentColor"
+      d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"
+    />
+  </svg>
+);
 
 const NEEDS = [
   { label: "A new website", phrase: "a new website" },
@@ -116,16 +148,16 @@ function ContactForm() {
       return;
     }
     setStatus("sending");
-    try {
-      const res = await fetch(FORM_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
-      });
-      setStatus(res.ok ? "sent" : "error");
-    } catch {
-      setStatus("error");
+    setStatus((await postForm(`New project enquiry from ${name}`, payload)) ? "sent" : "error");
+  };
+
+  // the same message, sent on WhatsApp instead (no email address needed)
+  const viaWhatsApp = () => {
+    if (!text.trim()) {
+      document.getElementById("lns-ct-msg")?.focus();
+      return;
     }
+    whatsappTo(`${text}${name ? `\n\n${name}` : ""}`);
   };
 
   if (status === "sent")
@@ -160,6 +192,7 @@ function ContactForm() {
       <label className="lns-ct__field">
         <span>Tell me about your project</span>
         <textarea
+          id="lns-ct-msg"
           required
           rows={5}
           value={text}
@@ -177,12 +210,19 @@ function ContactForm() {
           <path d="M5 19L19 5M8 5h11v11" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+      {CONTACT.whatsapp && (
+        <button className="lns-ct__wa" type="button" onClick={viaWhatsApp}>
+          <WhatsAppIcon />
+          <span>Or send it on WhatsApp</span>
+        </button>
+      )}
       {status === "error" && (
         <p className="lns-ct__error" role="alert">
-          That didn't go through. Email me directly at <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
+          That didn't go through. {CONTACT.whatsapp ? <>Tap "Send it on WhatsApp" above, or email </> : <>Email </>}me at{" "}
+          <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
         </p>
       )}
-      <p className="lns-ct__fine">I'll reply by email to arrange a conversation. No obligation to hire me.</p>
+      <p className="lns-ct__fine">I'll reply within a day to arrange a conversation. No obligation to hire me.</p>
     </form>
   );
 }
@@ -207,6 +247,12 @@ export default function ContactPage() {
               <path d="M5 19L19 5M8 5h11v11" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </a>
+          {CONTACT.whatsapp && (
+            <a className="lns-ct__wa lns-ct__wa--hero" href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noopener noreferrer">
+              <WhatsAppIcon />
+              <span>Message me on WhatsApp</span>
+            </a>
+          )}
           {CONTACT.phone && (
             <p className="lns-ct__phone">
               Or call <a href={`tel:${CONTACT.phone.replace(/\s/g, "")}`}>{CONTACT.phone}</a>
@@ -327,6 +373,14 @@ const CSS = `
 .lns-ct__send:active{transform:scale(.98)}
 .lns-ct__send:disabled{filter:grayscale(.6);cursor:progress}
 .lns-ct__fine{margin:-6px 0 0;font-size:12px;color:var(--lns-muted)}
+.lns-ct__wa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:-8px;
+  font:inherit;font-size:15px;font-weight:600;padding:14px 20px;border:1px solid var(--lns-ink);border-radius:999px;
+  background:transparent;color:var(--lns-ink);cursor:pointer;text-decoration:none;transition:background .2s,color .2s,border-color .2s}
+.lns-ct__wa svg{width:20px;height:20px;flex:none}
+.lns-ct__wa:hover{background:#25d366;border-color:#25d366;color:#0b2e17}
+.lns-ct__wa:focus-visible{outline:2px solid var(--lns-red);outline-offset:2px}
+.lns-ct__wa--hero{display:flex;width:fit-content;margin:24px 0 0;background:#25d366;border-color:#25d366;color:#0b2e17}
+.lns-ct__wa--hero:hover{background:#1fb457;border-color:#1fb457}
 .lns-ct__error{margin:0;font-size:14px;color:var(--lns-red)}
 .lns-ct__error a{color:inherit}
 .lns-ct__done{min-height:320px;justify-content:center;text-align:center}
@@ -362,4 +416,4 @@ const CSS = `
 `;
 
 /* Shared with ContactOverlay.tsx so the overlay uses this exact same form. */
-export { ContactForm, ChipGroup, CONTACT, FORM_ENDPOINT, CSS as CONTACT_CSS };
+export { ContactForm, ChipGroup, CONTACT, FORM_ENDPOINT, postForm, CSS as CONTACT_CSS };

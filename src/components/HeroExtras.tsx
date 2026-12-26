@@ -185,8 +185,19 @@ export const HERO_EXTRAS_CSS = `
 /* a bridge so the pointer can travel from the portrait to the buttons without the fan closing */
 .avatar-wrap::before { content: ""; position: absolute; left: -60px; right: -60px; top: -96px; bottom: 100%; }
 .avatar-wrap:not(:hover):not(:focus-within):not(.is-open)::before { pointer-events: none; }
+/* touch screens have no real hover: a tap used to fan the buttons out right under the finger and open Facebook
+   in the same tap. Here only a tap opens the fan (.is-open), and the buttons answer once they have landed (.is-ready). */
+@media (hover: none) {
+  .avatar-wrap:not(.is-open) .social { opacity: 0; transform: translate(0, 0) scale(.4); }
+  .avatar-wrap:not(.is-ready) .socials { pointer-events: none; }
+  .avatar-wrap:not(.is-ready)::before { pointer-events: none; }
+  /* a bigger target than the small face in the headline */
+  .avatar-flipper::after { content: ""; position: absolute; inset: -12px -10px; }
+}
 @media (max-width: 640px) {
-  .social { width: 30px; height: 30px; left: -15px; top: -15px; }
+  .social { width: 36px; height: 36px; left: -18px; top: -18px; }
+  /* spread wider so 36px buttons don't touch */
+  .avatar-wrap.is-open .social { transform: translate(calc(var(--x) * 1.4), calc(var(--y) * 1.4)) scale(1); }
   .social svg { width: 14px; height: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {

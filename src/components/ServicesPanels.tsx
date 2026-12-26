@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import WorkAlbum from "./WorkAlbum";
+import useBackClose from "./useBackClose";
 // after a build sequence: the album again, with only the work of that service (a service with no entry gets none)
 const WORK_OF: Partial<Record<BuildKey, { kinds: string[]; title: string }>> = {
   web: { kinds: ["Website", "System"], title: "Sites I built." },
@@ -278,6 +279,8 @@ export default function ServicesPanels() {
       backTo.current?.focus();
     }, 450);
   };
+
+  useBackClose(!!open, () => close()); // phone Back closes the build, not the site
 
   // full-screen build: lock the page, grow out of the panel, Esc closes
   useEffect(() => {

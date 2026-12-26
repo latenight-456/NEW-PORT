@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { LogoMark, Avatar, DesignArt } from "./assets";
 import { openContactOverlay } from "./components/ContactOverlay";
 import LaunchVideo from "./components/LaunchVideo";
+import useBackClose from "./components/useBackClose";
 import { HoverWord, HoverWords, WordArt, Socials, HERO_EXTRAS_CSS } from "./components/HeroExtras";
 
 // Hosted Blackburn.woff2
@@ -514,6 +515,28 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
     setIsAvatarFlipped((prev) => !prev);
   };
 
+  /* Phones: the first tap on the portrait only fans the socials out. They become tappable once they have
+     landed (so the same tap can't fire one of them), and a tap anywhere else folds them away. */
+  const [fanReady, setFanReady] = useState(false);
+  const avatarRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!isAvatarFlipped) {
+      setFanReady(false);
+      return;
+    }
+    const t = window.setTimeout(() => setFanReady(true), 500);
+    const away = (e: PointerEvent) => {
+      if (!avatarRef.current?.contains(e.target as Node)) setIsAvatarFlipped(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("pointerdown", away);
+    };
+  }, [isAvatarFlipped]);
+
+  useBackClose(playing, () => setPlaying(false)); // phone Back closes the launch video, not the site
+
   const currentIcon = PILL_ICONS[iconIndex];
 
   return (
@@ -526,7 +549,7 @@ export default function Hero({ theme: controlledTheme }: HeroProps = {}) {
           <h1 data-no-construct onMouseLeave={() => { leaveT.current = window.setTimeout(() => setWord(null), 220); }} onMouseEnter={() => clearTimeout(leaveT.current)} aria-label="Hi I’m Richy. Designing interfaces that help brands and businesses grow.">
             <span className="line">
               <HoverWords text="Hi I’m" onWord={setWord} />
-              <span className={"avatar-wrap" + (isAvatarFlipped ? " is-open" : "")} data-no-construct>
+              <span ref={avatarRef} className={"avatar-wrap" + (isAvatarFlipped ? " is-open" : "") + (fanReady ? " is-ready" : "")} data-no-construct>
                 <Socials />
                 <button
                   type="button"

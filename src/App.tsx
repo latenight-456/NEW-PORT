@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Navbar from "./Navbar";
 import Hero from "./Hero";
 import About from "./About";
+import Featured from "./Featured";
 import Services from "./Services";
 import Work from "./Work";
 import AboutPage from "./components/AboutPage";
@@ -242,6 +243,7 @@ export default function App() {
           <div id="hero">
             <Hero theme={theme} onToggleTheme={toggleTheme} />
           </div>
+          <Featured theme={theme} />
           <About theme={theme} />
           <Services theme={theme} />
           <Work theme={theme} />
