@@ -218,7 +218,7 @@ function ContactForm() {
       )}
       {status === "error" && (
         <p className="lns-ct__error" role="alert">
-          That didn't go through. {CONTACT.whatsapp ? <>Tap "Send it on WhatsApp" above, or email </> : <>Email </>}me at{" "}
+          That didn't go through. {CONTACT.whatsapp ? <>Tap "Or send it on WhatsApp" above, or email </> : <>Email </>}me at{" "}
           <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
         </p>
       )}
