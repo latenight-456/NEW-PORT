@@ -13,6 +13,7 @@ import ContactOverlay from "./components/ContactOverlay";
 import WorkOverlay from "./components/WorkOverlay";
 import LightsOut from "./components/LightsOut";
 import EasterEggs from "./components/EasterEggs";
+import StickRunner from "./components/StickRunner";
 import { FilmHost } from "./components/Films";
 import { BLACKBURN_WOFF2 } from "./fonts";
 
@@ -161,6 +162,7 @@ export default function App() {
       <WorkOverlay />
       <LightsOut />
       <EasterEggs />
+      <StickRunner />
       <FilmHost />
       <Navbar theme={theme} onToggleTheme={toggleTheme} isContactPage={isContact} isAboutPage={isAbout} />
       {isContact ? (
