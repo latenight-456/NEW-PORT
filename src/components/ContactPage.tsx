@@ -13,11 +13,11 @@ const CONTACT = {
   whatsapp: "233554886122", // country code + number, digits only ("" hides every WhatsApp button)
   replyPromise: "I reply within a day, and I only use your details to answer you. No mailing lists. We agree on scope, timing and price before any work begins.",
 };
-/* Where the form posts. FormSubmit (free, no account) emails every enquiry to CONTACT.email.
-   ONE-TIME SETUP: the first enquiry sends an "Activate form" email to that address. Click it, or nothing gets delivered.
-   After activating, FormSubmit also gives you a random alias: you can paste "https://formsubmit.co/ajax/<alias>" here
-   to keep the address out of the code. Leave "" to fall back to opening the visitor's email app. */
-const FORM_ENDPOINT = "https://formsubmit.co/ajax/" + CONTACT.email;
+/* Where the form posts: Web3Forms (free) emails every enquiry to the address the access key was made for.
+   Get a key at https://web3forms.com (type your email, the key arrives by email) and paste it below.
+   The key is safe to publish: it can only send mail to you. Leave it "" to fall back to opening the visitor's email app. */
+const WEB3FORMS_KEY = "9564ef07-a6ad-4cd0-af0d-562d56b9c1dd";
+const FORM_ENDPOINT = WEB3FORMS_KEY ? "https://api.web3forms.com/submit" : "";
 
 /* Posts an enquiry to FORM_ENDPOINT. True only when the service says it was accepted. */
 async function postForm(subject: string, fields: Record<string, string>): Promise<boolean> {
@@ -25,11 +25,10 @@ async function postForm(subject: string, fields: Record<string, string>): Promis
     const res = await fetch(FORM_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ _subject: subject, _template: "table", _replyto: fields.email || "", ...fields }),
+      body: JSON.stringify({ access_key: WEB3FORMS_KEY, subject, from_name: "Late Night Studio website", ...fields }),
     });
-    if (!res.ok) return false;
     const data = await res.json().catch(() => ({}));
-    return !(data && (data.success === false || data.success === "false"));
+    return res.ok && data?.success !== false;
   } catch {
     return false;
   }
