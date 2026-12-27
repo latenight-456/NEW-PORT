@@ -185,11 +185,11 @@ const CSS = `
 .lns-bs__frame.is-tall{aspect-ratio:4/5}
 .lns-bs__frame:focus-visible{outline:3px solid var(--bs-red);outline-offset:3px}
 .lns-bs__bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(22px) brightness(.55);transform:scale(1.2);opacity:0;transition:opacity .4s}
-.is-tall .lns-bs__bg{opacity:1}
+.is-tall .lns-bs__bg{opacity:0}
 .lns-bs__media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;animation:lnsBsIn .5s ease}
-.is-tall .lns-bs__media{object-fit:contain;object-position:50% 50%}
+.is-tall .lns-bs__media{object-fit:cover;object-position:50% 50%}
 .lns-bs__media.is-still{animation:lnsBsIn .5s ease,lnsBsDrift 6s ease-out both}
-.is-tall .lns-bs__media.is-still{padding:14px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+.is-tall .lns-bs__media.is-still{padding:0;filter:none}
 @keyframes lnsBsIn{from{opacity:0}}
 @keyframes lnsBsDrift{from{transform:scale(1.06)}to{transform:none}}
 .lns-bs__go{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 7px;border-radius:999px;

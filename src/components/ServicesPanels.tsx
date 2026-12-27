@@ -504,9 +504,9 @@ const CSS = `
 .lns-sp__media .lns-sp__shot .lns-sp__shotvid{position:static;display:block;width:100%;height:auto;aspect-ratio:1280/676;object-fit:cover;object-position:50% 0;opacity:1;filter:none;transform:none;background:#fff}
 /* Video editing: the films play one after another; an upright film sits whole on a blurred copy of its still */
 .lns-sp__reel{position:absolute;inset:0;display:block;background:#141316}
-.lns-sp__media .lns-sp__reel .lns-sp__reelbg{filter:blur(22px) brightness(.6);transform:scale(1.2);opacity:.28}
-.is-on .lns-sp__media .lns-sp__reel .lns-sp__reelbg{filter:blur(22px) brightness(.6);transform:scale(1.2);opacity:1}
-.lns-sp__reel.is-tall .lns-sp__reelvid{object-fit:contain}
+.lns-sp__media .lns-sp__reel .lns-sp__reelbg{display:none}
+
+.lns-sp__reel.is-tall .lns-sp__reelvid{object-fit:cover;object-position:50% 50%}
 .lns-sp__watch{position:absolute;right:18px;top:18px;z-index:3;display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 36px);margin:0;padding:8px 14px 8px 8px;
   border:0;border-radius:999px;cursor:pointer;background:rgba(20,19,21,.7);color:#fff;font:500 13px/1.2 var(--lns-body, system-ui, sans-serif);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s,background .25s}

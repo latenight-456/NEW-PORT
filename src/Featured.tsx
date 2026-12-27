@@ -119,9 +119,9 @@ const CSS = `
 .ft-pic{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;background:#e9e5df}
 .is-wide .ft-pic{aspect-ratio:16/10}
 .ft-pic img,.ft-pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;transition:transform .7s cubic-bezier(.22,1,.36,1)}
-.ft-pic.is-tall .ft-bg{filter:blur(18px) brightness(.75);transform:scale(1.15)}
-.ft-pic.is-tall .ft-img{object-fit:contain;object-position:50% 50%;padding:12px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
-.ft-tile:hover .ft-pic:not(.is-tall) img,.ft-tile:hover .ft-pic:not(.is-tall) video{transform:scale(1.03)}
+.ft-pic .ft-bg{display:none}
+.ft-pic.is-tall .ft-img{object-position:50% 50%}
+.ft-tile:hover .ft-pic img,.ft-tile:hover .ft-pic video{transform:scale(1.03)}
 .ft-pic video{background:#e9e5df}
 .ft-pic.is-tall video{background:transparent}
 .ft-live{position:absolute;right:12px;top:12px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 8px;border-radius:999px;

@@ -342,8 +342,8 @@ const CSS = `
 .lns-wb__page img.lns-wb__img{object-position:50% 30%}
 .lns-wb__page img.lns-wb__bg{display:none}
 .lns-wb__page video.lns-wb__vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;pointer-events:none}
-.lns-wb__page.is-tall img.lns-wb__bg{display:block;object-fit:cover;filter:blur(18px) brightness(.75);transform:scale(1.15)}
-.lns-wb__page.is-tall img.lns-wb__img{object-fit:contain;object-position:50% 50%;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+
+.lns-wb__page.is-tall img.lns-wb__img{object-fit:cover;object-position:50% 50%}
 .lns-wb__page .lns-wg__art{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .lns-wb__page .lns-wg__art svg{width:min(40%,160px);height:auto}
 .lns-wb__page > img + .lns-wb__shade,.lns-wb__shade{position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:var(--shade);
