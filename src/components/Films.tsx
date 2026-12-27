@@ -75,13 +75,6 @@ export const FILMS: Film[] = [
     tall: true,
   },
   {
-    title: "Need a website or a flyer?",
-    tag: "Studio ad · 2026",
-    src: VIDEO_CDN + "ad-website-or-flyer.mp4",
-    poster: "/images/film-ad-website-or-flyer.jpg",
-    tall: true,
-  },
-  {
     title: "Who's up late? Episode 01",
     tag: "Social video · 2026",
     src: VIDEO_CDN + "whos-up-late-01.mp4",
