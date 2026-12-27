@@ -12,7 +12,6 @@ const WORK_OF: Partial<Record<BuildKey, { kinds: string[]; title: string }>> = {
 import ProcessBuild, { BuildKey, MARK_D, MARK_VB, NightShot, SKELETON } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
 import { FILMS, Film, LoopVideo, VIDEO_CDN, openFilm } from "./Films";
-import { CASES } from "./WorkGrid";
 import BuildSplit from "./BuildSplit";
 
 /* Late Night Studio: Services as expanding panels.
@@ -36,7 +35,7 @@ const SERVICES: {
   screen?: string; // optional screenshot of finished work, shown in a browser window at the top of the panel
   video?: string; // optional video of finished work (.mp4), fills the panel, plays muted on a loop
   loop?: string; // optional silent loop of finished work: plays inside the browser window when screen is set; on phones it fills the open card
-  reel?: "all" | "brands"; // plays videos from FILMS (Films.tsx) one after another, with a button to watch the one on screen with sound. "brands" = only films of brand projects
+  reel?: "all" | "brands"; // plays videos from FILMS (Films.tsx) one after another, with a button to watch the one on screen with sound. "brands" = only films marked brand
   thumb: string; // phones: the picture that fills the right side of the closed card
   thumbPos?: string; // which part of the thumb picture to show (CSS object-position), default "center"
 }[] = [
@@ -100,9 +99,7 @@ const WATCH = "Watch";
 /* =============================================================== */
 
 /* ---------- the Video editing panel: every film in FILMS, one after another ---------- */
-const BRAND_KINDS = ["Brand identity", "Packaging"];
-const reelFilms = (which: "all" | "brands"): Film[] =>
-  which === "all" ? FILMS : FILMS.filter((f) => BRAND_KINDS.includes(CASES.find((c) => c.title === f.caseTitle)?.kind || ""));
+const reelFilms = (which: "all" | "brands"): Film[] => (which === "all" ? FILMS : FILMS.filter((f) => f.brand));
 function Reel({ on, big = false, which }: { on: boolean; big?: boolean; which: "all" | "brands" }) {
   const FILMS = reelFilms(which);
   const [k, setK] = useState(0);

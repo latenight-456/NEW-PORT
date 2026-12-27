@@ -26,6 +26,7 @@ export type Film = {
   poster: string; // a still, in public/images or public/video
   tall?: boolean; // the video is upright (9:16)
   caseTitle?: string; // its project in CASES (WorkGrid.tsx), for "Open the project"
+  brand?: boolean; // a logo or brand film: also plays in the Branding panel
 };
 
 /* ===================== CONFIG: edit these ===================== */
@@ -95,11 +96,57 @@ export const FILMS: Film[] = [
     tall: true,
   },
   {
+    title: "Queenstar Special logo reel",
+    tag: "Logo reel · 2026",
+    src: VIDEO_CDN + "reel-queenstar.mp4",
+    poster: "/images/film-reel-queenstar.jpg",
+    tall: true,
+    brand: true,
+    caseTitle: "Queenstar Special",
+  },
+  {
+    title: "Hustle Accra logo reel",
+    tag: "Logo reel · 2026",
+    src: VIDEO_CDN + "reel-hustle.mp4",
+    poster: "/images/film-reel-hustle.jpg",
+    tall: true,
+    brand: true,
+    caseTitle: "Hustle Accra",
+  },
+  {
+    title: "Iron Grit Gym logo reel",
+    tag: "Logo reel · 2026",
+    src: VIDEO_CDN + "reel-iron.mp4",
+    poster: "/images/film-reel-iron.jpg",
+    tall: true,
+    brand: true,
+    caseTitle: "21 day design challenge",
+  },
+  {
+    title: "Flora & Bean logo reel",
+    tag: "Logo reel · 2026",
+    src: VIDEO_CDN + "reel-flora.mp4",
+    poster: "/images/film-reel-flora.jpg",
+    tall: true,
+    brand: true,
+    caseTitle: "21 day design challenge",
+  },
+  {
+    title: "Eraman Realty logo reel",
+    tag: "Logo reel · 2026",
+    src: VIDEO_CDN + "reel-era.mp4",
+    poster: "/images/film-reel-era.jpg",
+    tall: true,
+    brand: true,
+    caseTitle: "21 day design challenge",
+  },
+  {
     title: "Yetoda brand board",
     tag: "Brand film · 2025",
     src: VIDEO_CDN + "yetoda-film.mp4",
     poster: "/images/yetoda-film.jpg",
     tall: true,
+    brand: true,
     caseTitle: "Yetoda",
   },
 ];
