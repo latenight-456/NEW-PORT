@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { filmFor, openFilm } from "./Films";
 import { BuildKey, MARK_D, MARK_VB } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
 import useBackClose from "./useBackClose";
@@ -15,7 +16,7 @@ const EYEBROW = "That's one build.";
 const TITLE = "Here's the rest.";
 const HINT = "Drag, scroll or swipe any way";
 const BACK = "Back to the build";
-const LABELS = { client: "Client", role: "My part", year: "Year", type: "Type", brief: "The brief", did: "What I did", result: "The result", visit: "Visit the live site", next: "Next project", talk: "Let's talk", close: "Close", cue: "Case study" };
+const LABELS = { client: "Client", role: "My part", year: "Year", type: "Type", brief: "The brief", did: "What I did", result: "The result", visit: "Visit the live site", next: "Next project", talk: "Let's talk", close: "Close", cue: "Case study", film: "Watch the film" };
 
 // One entry per project. img: a picture in public/images. art: "logo" draws your mark instead of a picture.
 // Anything left "" (or an empty list) is simply not shown. Don't invent results: leave result "" until you have a real one.
@@ -1942,6 +1943,11 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
                 {LABELS.visit} ↗
               </a>
             )}
+            {filmFor(c.title) && (
+              <button type="button" className="lns-wg__film" onClick={() => openFilm(filmFor(c.title)!)}>
+                <span aria-hidden="true">▶</span> {LABELS.film}
+              </button>
+            )}
           </dl>
         </div>
         {c.gallery.length > 0 && (
@@ -2059,6 +2065,11 @@ export const CSS = `
 .lns-wg__body dt{font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(40,39,42,.55)}
 .lns-wg__body dd{margin:0;text-align:right;font-weight:600;font-size:14px}
 .lns-wg__body dl a{color:#28272a;font-weight:600;text-decoration:none;border-bottom:1.5px solid var(--wg-red);justify-self:start}
+.lns-wg__film{justify-self:start;display:inline-flex;align-items:center;gap:8px;margin:4px 0 0;padding:10px 16px 10px 12px;border:0;border-radius:999px;cursor:pointer;
+  background:#28272a;color:#d8d5ce;font:600 14px/1 var(--lns-body, system-ui, sans-serif);transition:background .25s}
+.lns-wg__film span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--wg-red,#ed1d04);color:#fff;font-size:9px;padding-left:2px}
+.lns-wg__film:hover{background:var(--wg-red,#ed1d04)}
+.lns-wg__film:focus-visible{outline:2px solid var(--wg-red,#ed1d04);outline-offset:3px}
 .lns-wg__gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:24px}
 .lns-wg__gal img{width:100%;border-radius:14px;display:block}
 .lns-wg__end{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:40px;padding-top:24px;border-top:1px solid rgba(40,39,42,.2)}

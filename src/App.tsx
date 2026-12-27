@@ -13,6 +13,7 @@ import ContactOverlay from "./components/ContactOverlay";
 import WorkOverlay from "./components/WorkOverlay";
 import LightsOut from "./components/LightsOut";
 import EasterEggs from "./components/EasterEggs";
+import { FilmHost } from "./components/Films";
 import { BLACKBURN_WOFF2 } from "./fonts";
 
 const BLACKBURN_URL = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/Blackburn.woff2";
@@ -160,6 +161,7 @@ export default function App() {
       <WorkOverlay />
       <LightsOut />
       <EasterEggs />
+      <FilmHost />
       <Navbar theme={theme} onToggleTheme={toggleTheme} isContactPage={isContact} isAboutPage={isAbout} />
       {isContact ? (
         <div className={`contact-page-shell ${theme} linen`}>

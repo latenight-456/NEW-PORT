@@ -1292,7 +1292,8 @@ export default function ProcessBuild({
   tabs = true,
   onCta,
   after,
-}: { build?: Key; tabs?: boolean; onCta?: () => void; after?: (key: Key) => React.ReactNode } = {}) {
+  onKey,
+}: { build?: Key; tabs?: boolean; onCta?: () => void; after?: (key: Key) => React.ReactNode; onKey?: (key: Key) => void } = {}) {
   const secRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const numRef = useRef<HTMLSpanElement>(null);
@@ -1318,6 +1319,7 @@ export default function ProcessBuild({
   // collect the self-typing texts of the current build (again whenever the tab changes)
   useLayoutEffect(() => {
     keyRef.current = key;
+    onKey?.(key); // tells a parent which build is on (the services layer shows that build's finished work beside it)
     setShot(false);
     const pin = pinRef.current;
     if (!pin) return;

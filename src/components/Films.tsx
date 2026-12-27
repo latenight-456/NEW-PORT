@@ -1,0 +1,165 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import useBackClose from "./useBackClose";
+
+/* Late Night Studio: finished videos, and the player that shows them with sound.
+   FILMS is the one list of videos the studio has made. The Video editing panel, the video build's
+   "Finished work" side and the Watch player all read it.
+   To add a new brand video (e.g. Queenstar):
+     1. put the file in public/video (mp4, h264, give it a new name, keep it under ~5 MB) and a still in public/images
+     2. add a line to FILMS below. caseTitle = its project's title in CASES (WorkGrid.tsx): the video then also plays
+        on that project's card in Selected work, in the case study and in its build's "Finished work" side.
+   Open the player from anywhere with openFilm(film). <FilmHost /> is mounted once in App. */
+
+// served from jsDelivr: phones (iPhones above all) only play video from a host that answers byte-range requests.
+// @main is safe because a file name is never reused: a new or changed video gets a new name.
+export const VIDEO_CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/public/video/";
+// the launch film is pinned to a commit (see LaunchVideo.tsx)
+const LAUNCH_CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@d33513e0854ba958404146dda435c82668b82a6c/public/video/";
+
+export type Film = {
+  title: string;
+  tag: string; // one short line under the title: what it is and when
+  src: string; // the video with sound
+  tallSrc?: string; // optional 9:16 cut for phones held upright
+  preview?: string; // optional short silent loop for panels (defaults to src, muted)
+  poster: string; // a still, in public/images or public/video
+  tall?: boolean; // the video is upright (9:16)
+  caseTitle?: string; // its project in CASES (WorkGrid.tsx), for "Open the project"
+};
+
+/* ===================== CONFIG: edit these ===================== */
+export const FILMS: Film[] = [
+  {
+    title: "Latenight Studio launch film",
+    tag: "Launch film · 2026",
+    src: LAUNCH_CDN + "launch-16x9.mp4",
+    tallSrc: LAUNCH_CDN + "launch-9x16.mp4",
+    preview: VIDEO_CDN + "launch-preview.mp4",
+    poster: "/video/launch-poster.png",
+  },
+  {
+    title: "Yetoda brand board",
+    tag: "Brand film · 2025",
+    src: VIDEO_CDN + "yetoda-film.mp4",
+    poster: "/images/yetoda-film.jpg",
+    tall: true,
+    caseTitle: "Yetoda",
+  },
+];
+const CLOSE = "Close";
+/* =============================================================== */
+
+export const filmFor = (caseTitle: string) => FILMS.find((f) => f.caseTitle === caseTitle);
+
+const EVT = "lns:film";
+export function openFilm(film: Film) {
+  window.dispatchEvent(new CustomEvent<Film>(EVT, { detail: film }));
+}
+
+/* plays muted while it is on screen, pauses when it is not (saves phones' data and batteries) */
+/* active={false} keeps it paused (e.g. a closed panel) */
+export function LoopVideo({ src, poster, className, style, loop = true, active = true, onEnded }: { src: string; poster?: string; className?: string; style?: React.CSSProperties; loop?: boolean; active?: boolean; onEnded?: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [near, setNear] = useState(false);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: "200px 0px" });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (seen && active) {
+      setNear(true);
+      v.play().catch(() => {});
+    } else v.pause();
+  }, [seen, active, src, near]);
+  return (
+    <video
+      ref={ref}
+      className={className}
+      style={style}
+      src={near ? src : undefined}
+      poster={poster}
+      muted
+      loop={loop}
+      playsInline
+      preload="none"
+      aria-hidden="true"
+      onEnded={onEnded}
+    />
+  );
+}
+
+export function FilmHost() {
+  const [film, setFilm] = useState<Film | null>(null);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  useBackClose(!!film, () => setFilm(null));
+  useEffect(() => {
+    const on = (e: Event) => setFilm((e as CustomEvent<Film>).detail);
+    window.addEventListener(EVT, on);
+    return () => window.removeEventListener(EVT, on);
+  }, []);
+  useEffect(() => {
+    if (!film) return;
+    const prev = document.activeElement as HTMLElement | null;
+    closeBtn.current?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation(); // close only the player, not the layer under it
+      setFilm(null);
+    };
+    addEventListener("keydown", key, true);
+    return () => {
+      removeEventListener("keydown", key, true);
+      prev?.focus?.({ preventScroll: true });
+    };
+  }, [film]);
+  if (!film) return null;
+  const upright = innerHeight > innerWidth;
+  const src = upright && film.tallSrc ? film.tallSrc : film.src;
+  const tall = film.tall || (upright && !!film.tallSrc);
+  return createPortal(
+    <div className="lns-film" role="dialog" aria-modal="true" aria-label={film.title} onClick={(e) => e.target === e.currentTarget && setFilm(null)}>
+      <style>{CSS}</style>
+      <button ref={closeBtn} type="button" className="lns-film__x" onClick={() => setFilm(null)} aria-label={CLOSE}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <figure className={"lns-film__box" + (tall ? " is-tall" : "")}>
+        {/* the click that opened this counts as permission to play with sound */}
+        <video key={src} src={src} poster={film.poster} controls autoPlay playsInline preload="auto" />
+        <figcaption>
+          <b>{film.title}</b>
+          <span>{film.tag}</span>
+        </figcaption>
+      </figure>
+    </div>,
+    document.body
+  );
+}
+
+const CSS = `
+.lns-film{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:clamp(16px,4vw,56px);
+  background:rgba(20,19,21,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:lnsFilmIn .3s ease}
+@keyframes lnsFilmIn{from{opacity:0}}
+.lns-film__box{margin:0;display:flex;flex-direction:column;gap:12px;width:min(100%,calc((100svh - 140px) * 16 / 9));max-width:1280px}
+.lns-film__box.is-tall{width:min(100%,calc((100svh - 140px) * 9 / 16))}
+.lns-film__box video{display:block;width:100%;border-radius:14px;background:#000;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+.lns-film__box figcaption{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;color:#d8d5ce;font:14px/1.4 var(--lns-body, system-ui, sans-serif)}
+.lns-film__box figcaption b{font-weight:600;font-size:16px}
+.lns-film__box figcaption span{opacity:.65}
+.lns-film__x{position:fixed;right:clamp(16px,3vw,40px);top:clamp(16px,3vw,40px);width:44px;height:44px;display:grid;place-items:center;margin:0;padding:0;
+  border:1px solid rgba(216,213,206,.3);border-radius:50%;background:#d8d5ce;color:#28272a;cursor:pointer;transition:background .25s,color .25s}
+.lns-film__x:hover{background:#ed1d04;color:#fff}
+.lns-film__x:focus-visible{outline:2px solid #ed1d04;outline-offset:3px}
+.lns-film__x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+@media (prefers-reduced-motion:reduce){.lns-film{animation:none}}
+`;

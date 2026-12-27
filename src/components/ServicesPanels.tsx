@@ -11,6 +11,9 @@ const WORK_OF: Partial<Record<BuildKey, { kinds: string[]; title: string }>> = {
 };
 import ProcessBuild, { BuildKey, MARK_D, MARK_VB, NightShot, SKELETON } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
+import { FILMS, Film, LoopVideo, VIDEO_CDN, openFilm } from "./Films";
+import { CASES } from "./WorkGrid";
+import BuildSplit from "./BuildSplit";
 
 /* Late Night Studio: Services as expanding panels.
    Tall panels in a row; the one you hover (or tap, or tab to) widens and shows its art, text and link.
@@ -32,6 +35,8 @@ const SERVICES: {
   image?: string; // optional photo/render URL, fills the panel. Empty = the drawn artwork below is used
   screen?: string; // optional screenshot of finished work, shown in a browser window at the top of the panel
   video?: string; // optional video of finished work (.mp4), fills the panel, plays muted on a loop
+  loop?: string; // optional silent loop of finished work: plays inside the browser window when screen is set; on phones it fills the open card
+  reel?: "all" | "brands"; // plays videos from FILMS (Films.tsx) one after another, with a button to watch the one on screen with sound. "brands" = only films of brand projects
   thumb: string; // phones: the picture that fills the right side of the closed card
   thumbPos?: string; // which part of the thumb picture to show (CSS object-position), default "center"
 }[] = [
@@ -42,6 +47,7 @@ const SERVICES: {
     tags: ["Business sites", "E-commerce", "Landing pages"],
     build: "web",
     screen: "/images/website-benansah-v2.png", // Benansah Financial Solutions
+    loop: VIDEO_CDN + "benansah-loop.mp4",
     thumb: "/images/website-benansah-v2.png",
     thumbPos: "left top",
   },
@@ -51,7 +57,8 @@ const SERVICES: {
     text: "Business systems for bookings, stock, staff and customers, built around how your team already works.",
     tags: ["Dashboards", "Bookings & inventory", "Automations"],
     build: "system",
-    screen: "/images/system-merchsales-v3.png", // MerchSales performance dashboard
+    screen: "/images/system-merchsales-v3.png", // MerchSales performance dashboard (blurred names and figures: never use the raw shots)
+    loop: VIDEO_CDN + "merchsales-loop.mp4",
     thumb: "/images/system-merchsales-v3.png",
     thumbPos: "left top",
   },
@@ -61,6 +68,7 @@ const SERVICES: {
     text: "Logos and visual identities, with the files and guidelines to use them the same way everywhere.",
     tags: ["Logo design", "Visual identity", "Guidelines"],
     build: "logo",
+    reel: "brands", // the brand films (Yetoda's for now; new ones join when they are added to FILMS)
     thumb: "/images/yetoda-01.jpg", // Yetoda identity
     thumbPos: "center 8%",
   },
@@ -80,7 +88,7 @@ const SERVICES: {
     text: "Promos, reels and event films, cut, coloured and scored, then exported for every screen.",
     tags: ["Reels & TikTok", "Promos", "Event films"],
     build: "video",
-    video: "", // optional: a finished video of yours (e.g. "/videos/showreel.mp4"); plays muted in the panel
+    reel: "all", // every video in FILMS, one after another
     thumb: "/video/launch-poster.png", // the studio launch film
     thumbPos: "center 40%",
   },
@@ -88,7 +96,37 @@ const SERVICES: {
 const LINK_BUILD = "Watch it get built";
 const LINK_TALK = "Let's talk";
 const CLOSE = "Close";
+const WATCH = "Watch";
 /* =============================================================== */
+
+/* ---------- the Video editing panel: every film in FILMS, one after another ---------- */
+const BRAND_KINDS = ["Brand identity", "Packaging"];
+const reelFilms = (which: "all" | "brands"): Film[] =>
+  which === "all" ? FILMS : FILMS.filter((f) => BRAND_KINDS.includes(CASES.find((c) => c.title === f.caseTitle)?.kind || ""));
+function Reel({ on, big = false, which }: { on: boolean; big?: boolean; which: "all" | "brands" }) {
+  const FILMS = reelFilms(which);
+  const [k, setK] = useState(0);
+  const f = FILMS[k % FILMS.length];
+  if (!f) return null;
+  const next = () => setK((n) => (n + 1) % FILMS.length);
+  return (
+    <span className={"lns-sp__reel" + (big ? " lns-sp__big" : "") + (f.tall ? " is-tall" : "")}>
+      <img className="lns-sp__reelbg" src={f.poster} alt="" aria-hidden="true" />
+      <LoopVideo key={f.src} className="lns-sp__reelvid" src={f.preview || f.src} poster={f.poster} loop={FILMS.length < 2} active={on} onEnded={next} />
+      <button type="button" className="lns-sp__watch" tabIndex={on ? 0 : -1} onClick={() => openFilm(f)}>
+        <span aria-hidden="true">▶</span>
+        {WATCH} <b>{f.title}</b>
+      </button>
+      {FILMS.length > 1 && (
+        <span className="lns-sp__dots" aria-hidden="true">
+          {FILMS.map((x, n) => (
+            <i key={x.src} className={n === k % FILMS.length ? "is-on" : ""} />
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
 
 /* ---------- drawn artwork (used when a service has no image) ---------- */
 const DOTS = (() => {
@@ -330,18 +368,32 @@ export default function ServicesPanels() {
             >
               <div className="lns-sp__media">
                 {/* phones: the same picture as the closed card, shown large when the card opens */}
-                <img className="lns-sp__big" src={s.thumb} alt={`${s.title}: finished work`} loading="lazy" style={{ objectPosition: s.thumbPos || "center" }} />
-                {s.screen ? (
+                {mobile && (s.reel || s.loop || s.video) ? (
+                  s.reel ? (
+                    <Reel big on={on} which={s.reel} />
+                  ) : (
+                    <LoopVideo className="lns-sp__big" src={(s.loop || s.video)!} poster={s.thumb} active={on} style={{ objectPosition: s.thumbPos || "center" }} />
+                  )
+                ) : (
+                  <img className="lns-sp__big" src={s.thumb} alt={`${s.title}: finished work`} loading="lazy" style={{ objectPosition: s.thumbPos || "center" }} />
+                )}
+                {mobile ? null : s.reel ? (
+                  <Reel on={on} which={s.reel} />
+                ) : s.screen ? (
                   <span className="lns-sp__shot">
                     <span className="lns-sp__shotbar">
                       <i />
                       <i />
                       <i />
                     </span>
-                    <img src={s.screen} alt={`${s.title}: finished work`} loading="lazy" />
+                    {s.loop ? (
+                      <LoopVideo className="lns-sp__shotvid" src={s.loop} poster={s.screen} active={on} />
+                    ) : (
+                      <img src={s.screen} alt={`${s.title}: finished work`} loading="lazy" />
+                    )}
                   </span>
                 ) : s.video ? (
-                  <video src={s.video} muted loop autoPlay playsInline preload="metadata" />
+                  <LoopVideo src={s.video} poster={s.thumb} active={on} />
                 ) : s.image ? (
                   <img src={s.image} alt="" loading="lazy" />
                 ) : (
@@ -411,7 +463,8 @@ export default function ServicesPanels() {
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
-            <ProcessBuild build={open.key} tabs onCta={close} after={(k) => (WORK_OF[k] ? <WorkAlbum key={k} kinds={WORK_OF[k]!.kinds} title={WORK_OF[k]!.title} /> : null)} />
+            {/* the build on the right, its finished work on the left (phones: finished work first) */}
+            <BuildSplit build={open.key} onCta={close} after={(k) => (WORK_OF[k] ? <WorkAlbum key={k} kinds={WORK_OF[k]!.kinds} title={WORK_OF[k]!.title} /> : null)} />
           </div>,
           document.body
         )}
@@ -451,6 +504,23 @@ const CSS = `
 .lns-sp__shotbar{display:flex;gap:5px;align-items:center;height:20px;padding:0 10px;background:#ecebe8;border-bottom:1px solid rgba(40,39,42,.1)}
 .lns-sp__shotbar i{width:6px;height:6px;border-radius:50%;background:rgba(40,39,42,.25)}
 .lns-sp__media .lns-sp__shot img{position:static;display:block;width:100%;height:auto;opacity:1;filter:none;transform:none}
+.lns-sp__media .lns-sp__shot .lns-sp__shotvid{position:static;display:block;width:100%;height:auto;aspect-ratio:1280/676;object-fit:cover;object-position:50% 0;opacity:1;filter:none;transform:none;background:#fff}
+/* Video editing: the films play one after another; an upright film sits whole on a blurred copy of its still */
+.lns-sp__reel{position:absolute;inset:0;display:block;background:#141316}
+.lns-sp__media .lns-sp__reel .lns-sp__reelbg{filter:blur(22px) brightness(.6);transform:scale(1.2);opacity:.28}
+.is-on .lns-sp__media .lns-sp__reel .lns-sp__reelbg{filter:blur(22px) brightness(.6);transform:scale(1.2);opacity:1}
+.lns-sp__reel.is-tall .lns-sp__reelvid{object-fit:contain}
+.lns-sp__watch{position:absolute;right:18px;top:18px;z-index:3;display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 36px);margin:0;padding:8px 14px 8px 8px;
+  border:0;border-radius:999px;cursor:pointer;background:rgba(20,19,21,.7);color:#fff;font:500 13px/1.2 var(--lns-body, system-ui, sans-serif);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s,background .25s}
+.lns-sp__watch b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lns-sp__watch span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--sp-red);font-size:9px;padding-left:2px}
+.is-on .lns-sp__watch{opacity:1;pointer-events:auto}
+.lns-sp__watch:hover{background:var(--sp-red)}
+.lns-sp__watch:focus-visible{outline:2px solid var(--sp-red);outline-offset:3px}
+.lns-sp__dots{position:absolute;right:22px;top:62px;z-index:3;display:flex;gap:5px}
+.lns-sp__dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4)}
+.lns-sp__dots i.is-on{background:#fff}
 /* a soft wash at the bottom so the text always reads over the art */
 .lns-sp__media::after{content:"";position:absolute;inset:auto 0 0 0;height:78%;
   background:linear-gradient(to top, var(--sp-paper) 52%, transparent);opacity:0;transition:opacity .5s}
@@ -515,8 +585,8 @@ const CSS = `
   background:var(--sp-paper);color:var(--sp-ink);
   clip-path:inset(var(--t) var(--r) var(--b) var(--l) round 18px);transition:clip-path .55s var(--sp-e)}
 .lns-sp__layer.is-shown{clip-path:inset(0 0 0 0 round 0)}
-.lns-sp__layer .lns-pb{opacity:0;transition:opacity .3s}
-.lns-sp__layer.is-shown .lns-pb{opacity:1;transition:opacity .4s .3s}
+.lns-sp__layer .lns-pb,.lns-sp__layer .lns-bs__work{opacity:0;transition:opacity .3s}
+.lns-sp__layer.is-shown .lns-pb,.lns-sp__layer.is-shown .lns-bs__work{opacity:1;transition:opacity .4s .3s}
 /* the build's tabs sit top centre, so Close is a round button in the corner, over the progress number */
 .lns-sp__close{position:fixed;right:clamp(16px,4vw,56px);top:clamp(24px,5vh,48px);z-index:10;display:grid;place-items:center;
   width:44px;height:44px;margin:0;padding:0;border:1px solid var(--sp-line);border-radius:50%;cursor:pointer;
@@ -575,6 +645,8 @@ const CSS = `
   .lns-sp__panel:not(.is-on)::after{content:"";position:absolute;right:16px;top:calc(var(--sp-closed) / 2 - 15px);width:30px;height:30px;border-radius:50%;
     background:var(--sp-ink) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.4%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") center/14px no-repeat;
     box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  .lns-sp__watch{right:10px;top:10px;font-size:12px;padding:6px 12px 6px 6px}
+  .lns-sp__dots{right:14px;top:auto;bottom:12px}
   .lns-sp__close{right:16px;top:24px}
   .lns-sp__layer .lns-pb__meter{top:140px}
 }

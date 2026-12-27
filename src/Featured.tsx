@@ -4,11 +4,13 @@ import { CASES, CaseStudy, CSS as CASE_CSS } from "./components/WorkGrid";
 import { openWork } from "./components/WorkOverlay";
 import { openContactOverlay } from "./components/ContactOverlay";
 import useBackClose from "./components/useBackClose";
+import { LoopVideo, filmFor } from "./components/Films";
 
 /* Late Night Studio: "Selected work", straight after the hero.
    A visitor sees real work within one scroll instead of after the intro, services and the build.
    Six real client projects, picked for the work the studio wants more of: websites and systems first, then brands, then flyers.
    Tap a card and its case study opens (the same one as in the album). Projects come from CASES in WorkGrid.tsx, matched by title.
+   A card plays its project's video, muted, while it is on screen: the case study loop (CASES video) or else its film (FILMS in Films.tsx).
    Edit only the CONFIG block. */
 
 /* ===================== CONFIG: edit these ===================== */
@@ -46,13 +48,17 @@ export default function Featured({ theme = "light" }: { theme?: "light" | "dark"
         <ul className="ft-grid">
           {picks.map((p, k) => {
             const c = CASES[p.ci];
-            const tall = c.kind === "Flyer" || !!c.tall;
+            const film = filmFor(c.title);
+            const vid = c.video || film?.preview || film?.src;
+            const tall = c.kind === "Flyer" || !!c.tall || (!c.video && !!film?.tall);
+            const still = !c.video && film ? film.poster : c.img;
             return (
               <li key={p.title} className={"ft-item" + (k < 2 ? " is-wide" : "")}>
                 <button type="button" className="ft-tile" onClick={(e) => setOpen({ i: p.ci, from: e.currentTarget.querySelector(".ft-pic")!.getBoundingClientRect() })}>
                   <span className={"ft-pic" + (tall ? " is-tall" : "")}>
-                    {tall && <img className="ft-bg" src={c.img} alt="" loading="lazy" decoding="async" aria-hidden="true" />}
-                    <img className="ft-img" src={c.img} alt="" loading="lazy" decoding="async" />
+                    {tall && <img className="ft-bg" src={still} alt="" loading="lazy" decoding="async" aria-hidden="true" />}
+                    {vid ? <LoopVideo className="ft-img" src={vid} poster={still} /> : <img className="ft-img" src={c.img} alt="" loading="lazy" decoding="async" />}
+                    {vid && <span className="ft-live" aria-hidden="true">Playing</span>}
                   </span>
                   <span className="ft-meta">
                     <em>{[c.kind, c.year].filter(Boolean).join(" · ")}</em>
@@ -112,10 +118,17 @@ const CSS = `
 .ft-tile:focus-visible{outline:3px solid var(--ft-red);outline-offset:3px}
 .ft-pic{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;background:#e9e5df}
 .is-wide .ft-pic{aspect-ratio:16/10}
-.ft-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.ft-pic img,.ft-pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;transition:transform .7s cubic-bezier(.22,1,.36,1)}
 .ft-pic.is-tall .ft-bg{filter:blur(18px) brightness(.75);transform:scale(1.15)}
 .ft-pic.is-tall .ft-img{object-fit:contain;object-position:50% 50%;padding:12px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
-.ft-tile:hover .ft-pic:not(.is-tall) img{transform:scale(1.03)}
+.ft-tile:hover .ft-pic:not(.is-tall) img,.ft-tile:hover .ft-pic:not(.is-tall) video{transform:scale(1.03)}
+.ft-pic video{background:#e9e5df}
+.ft-pic.is-tall video{background:transparent}
+.ft-live{position:absolute;right:12px;top:12px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 8px;border-radius:999px;
+  background:rgba(20,19,21,.62);color:#fff;font:500 10px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ft-live::before{content:"";width:6px;height:6px;border-radius:50%;background:#ed1d04;animation:ftLive 1.6s ease-in-out infinite}
+@keyframes ftLive{50%{opacity:.25}}
 .ft-meta{display:flex;flex-direction:column;gap:6px;padding:16px 56px 18px 18px}
 .ft-meta em{font:500 11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--ft-red)}
 .ft-meta b{font-size:clamp(17px,1.5vw,20px);font-weight:600;line-height:1.2}
@@ -145,5 +158,5 @@ const CSS = `
   .ft-tile{border-radius:18px}
   .ft-actions button{flex:1 1 100%}
 }
-@media (prefers-reduced-motion:reduce){.ft-tile,.ft-pic img,.ft-go{transition:none}}
+@media (prefers-reduced-motion:reduce){.ft-tile,.ft-pic img,.ft-pic video,.ft-go{transition:none}.ft-live{display:none}}
 `;
