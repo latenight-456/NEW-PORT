@@ -108,7 +108,6 @@ function Reel({ on, big = false, which }: { on: boolean; big?: boolean; which: "
   const next = () => setK((n) => (n + 1) % FILMS.length);
   return (
     <span className={"lns-sp__reel" + (big ? " lns-sp__big" : "") + (f.tall ? " is-tall" : "")}>
-      <img className="lns-sp__reelbg" src={f.poster} alt="" aria-hidden="true" />
       <LoopVideo key={f.src} className="lns-sp__reelvid" src={f.preview || f.src} poster={f.poster} loop={FILMS.length < 2} active={on} onEnded={next} />
       <button type="button" className="lns-sp__watch" tabIndex={on ? 0 : -1} onClick={() => openFilm(f)}>
         <span aria-hidden="true">▶</span>
@@ -502,11 +501,8 @@ const CSS = `
 .lns-sp__shotbar i{width:6px;height:6px;border-radius:50%;background:rgba(40,39,42,.25)}
 .lns-sp__media .lns-sp__shot img{position:static;display:block;width:100%;height:auto;opacity:1;filter:none;transform:none}
 .lns-sp__media .lns-sp__shot .lns-sp__shotvid{position:static;display:block;width:100%;height:auto;aspect-ratio:1280/676;object-fit:cover;object-position:50% 0;opacity:1;filter:none;transform:none;background:#fff}
-/* Video editing: the films play one after another; an upright film sits whole on a blurred copy of its still */
+/* Video editing: the films play one after another, each filling the panel (Watch opens it whole) */
 .lns-sp__reel{position:absolute;inset:0;display:block;background:#141316}
-.lns-sp__media .lns-sp__reel .lns-sp__reelbg{display:none}
-
-.lns-sp__reel.is-tall .lns-sp__reelvid{object-fit:cover;object-position:50% 50%}
 .lns-sp__watch{position:absolute;right:18px;top:18px;z-index:3;display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 36px);margin:0;padding:8px 14px 8px 8px;
   border:0;border-radius:999px;cursor:pointer;background:rgba(20,19,21,.7);color:#fff;font:500 13px/1.2 var(--lns-body, system-ui, sans-serif);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s,background .25s}

@@ -105,7 +105,6 @@ export default function BuildSplit({ build, onCta, after }: { build: BuildKey; o
               </header>
               {it && (
                 <button ref={frame} type="button" className={"lns-bs__frame" + (it.tall ? " is-tall" : "")} onClick={act} aria-label={`${it.film ? WATCH : OPEN}: ${it.title}`}>
-                  <img className="lns-bs__bg" src={it.poster} alt="" aria-hidden="true" />
                   {it.src ? (
                     <LoopVideo key={it.key} className="lns-bs__media" src={it.src} poster={it.poster} loop={items.length < 2} onEnded={next} />
                   ) : (
@@ -184,12 +183,10 @@ const CSS = `
   background:#141316;box-shadow:0 0 0 1px rgba(40,39,42,.14),0 24px 50px -26px rgba(0,0,0,.55)}
 .lns-bs__frame.is-tall{aspect-ratio:4/5}
 .lns-bs__frame:focus-visible{outline:3px solid var(--bs-red);outline-offset:3px}
-.lns-bs__bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(22px) brightness(.55);transform:scale(1.2);opacity:0;transition:opacity .4s}
-.is-tall .lns-bs__bg{opacity:0}
 .lns-bs__media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;animation:lnsBsIn .5s ease}
-.is-tall .lns-bs__media{object-fit:cover;object-position:50% 50%}
+/* upright work fills an upright box: no blurred edges, no shrinking */
+.is-tall .lns-bs__media{object-position:50% 30%}
 .lns-bs__media.is-still{animation:lnsBsIn .5s ease,lnsBsDrift 6s ease-out both}
-.is-tall .lns-bs__media.is-still{padding:0;filter:none}
 @keyframes lnsBsIn{from{opacity:0}}
 @keyframes lnsBsDrift{from{transform:scale(1.06)}to{transform:none}}
 .lns-bs__go{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 7px;border-radius:999px;
@@ -216,7 +213,7 @@ const CSS = `
     padding:96px clamp(16px,2vw,32px) 40px clamp(16px,3vw,48px);border-right:1px solid var(--bs-line)}
   .lns-bs__in{width:100%}
   .lns-bs__frame{max-height:calc(100svh - 330px)}
-  .lns-bs__frame.is-tall{aspect-ratio:auto;height:calc(100svh - 330px);max-height:none}
+  .lns-bs__frame.is-tall{aspect-ratio:4/5;width:auto;height:calc(100svh - 330px);max-height:none;max-width:100%;margin:0 auto}
   .lns-bs__build{min-width:0}
   /* the build's column is narrower than the screen: its tabs move right, next to Close, clear of the intro line */
   .lns-bs__build .lns-pb__tabs{left:auto;right:calc(clamp(16px,4vw,56px) + 56px);transform:none}
@@ -224,7 +221,7 @@ const CSS = `
 /* phones and narrow screens: finished work first, then the build */
 @media (max-width:999px){
   .lns-bs__work{padding:96px 16px 28px;border-bottom:1px solid var(--bs-line)}
-  .lns-bs__frame.is-tall{aspect-ratio:4/5;max-height:62svh;margin:0 auto}
+  .lns-bs__frame.is-tall{aspect-ratio:4/5;width:auto;height:62svh;max-width:100%;margin:0 auto}
   .lns-bs__frame{max-height:62svh}
 }
 @media (max-width:560px){
