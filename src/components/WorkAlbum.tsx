@@ -43,6 +43,9 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
   const pages = useRef<(HTMLButtonElement | null)[]>([]);
   const pos = useRef({ f: 0, target: 0, drag: null as null | { x: number; moved: boolean } });
   const [cur, setCur] = useState(0);
+  // pages whose picture may load: the ones near the open page (a stack of 70 covers must not all download at once)
+  const seen = useRef(new Set<number>());
+  for (let k = Math.max(0, cur - 6); k <= Math.min(N - 1, cur + 6); k++) seen.current.add(k);
   const [open, setOpen] = useState<{ i: number; from: DOMRect | null } | null>(null);
   const openRef = useRef(open);
   openRef.current = open;
@@ -73,31 +76,55 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
     (s || window).scrollTo({ top: top + i * per + 1, behavior: "smooth" });
   };
 
-  // the loop: follow the scroll position and lay the pages out
+  // the loop: follow the scroll position and lay the pages out.
+  // It only runs while the album is near the screen and the pages are still moving, and it only touches
+  // the pages near the open one (the rest are hidden), so the rest of the site never pays for it.
   useLayoutEffect(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0, shown = -1;
+    const el0 = sec.current;
+    if (!el0) return;
+    let raf = 0, shown = -1, running = false, near = true, lastScrolled = NaN, W0 = 0;
+    const wrote: string[] = [];
+    let sc = scroller(el0);
     const tick = () => {
-      raf = requestAnimationFrame(tick);
+      raf = 0;
       const el = sec.current;
-      if (!el) return;
-      const { scrolled, top, per } = geo();
+      if (!el) return (running = false);
+      const vh = sc ? sc.clientHeight : innerHeight;
+      const top = sc ? el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop : el.getBoundingClientRect().top + scrollY;
+      const scrolled = sc ? sc.scrollTop : scrollY;
+      const per = (el.offsetHeight - vh) / Math.max(1, N - 1);
       const p = pos.current;
       p.target = Math.max(0, Math.min(N - 1, (scrolled - top) / Math.max(1, per)));
       p.f = reduce ? p.target : p.f + (p.target - p.f) * 0.14;
       if (Math.abs(p.target - p.f) < 0.001) p.f = p.target;
-      const W = pages.current[0]?.offsetWidth || 500;
+      // page width, from the open page (pages far down a stack are hidden and measure 0)
+      const W = pages.current[Math.round(p.f)]?.offsetWidth || W0 || 500;
+      W0 = W;
       for (let i = 0; i < N; i++) {
         const node = pages.current[i];
         if (!node) continue;
         const d = i - p.f, a = Math.abs(d), s = Math.sign(d), t = Math.min(a, 1), past = Math.max(0, a - 1);
-        const x = s * (t * W * 0.56 + past * W * 0.032);
-        const ry = -s * (t * 76 + past * 2);
-        const z = -t * W * 0.22 - past * 8;
-        node.style.transform = `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) scale(${(1 - t * 0.05).toFixed(3)})`;
-        node.style.zIndex = String(1000 - Math.round(a * 10));
-        node.style.opacity = a > 11 ? "0" : "1";
-        node.style.setProperty("--shade", (t * 0.5 + Math.min(past, 8) * 0.03).toFixed(3));
+        let key: string;
+        if (a > 11) key = "h";
+        else {
+          const x = s * (t * W * 0.56 + past * W * 0.032);
+          const ry = -s * (t * 76 + past * 2);
+          const z = -t * W * 0.22 - past * 8;
+          key = `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) scale(${(1 - t * 0.05).toFixed(3)})|${(t * 0.5 + Math.min(past, 8) * 0.03).toFixed(3)}|${1000 - Math.round(a * 10)}`;
+        }
+        if (wrote[i] === key) continue; // nothing changed for this page: leave the browser alone
+        const was = wrote[i];
+        wrote[i] = key;
+        if (key === "h") {
+          node.style.display = "none"; // far down a stack: not laid out, drawn or kept as a layer
+          continue;
+        }
+        if (was === "h" || was === undefined) node.style.display = "";
+        const [tf, shade, zi] = key.split("|");
+        node.style.transform = tf;
+        node.style.zIndex = zi;
+        node.style.setProperty("--shade", shade);
         node.tabIndex = Math.round(p.f) === i ? 0 : -1;
       }
       const c = Math.round(p.f);
@@ -105,9 +132,39 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
         shown = c;
         setCur(c);
       }
+      // settled and the scroll did not move: sleep until the next scroll, resize or drag
+      if (p.f === p.target && scrolled === lastScrolled) return (running = false);
+      lastScrolled = scrolled;
+      raf = requestAnimationFrame(tick);
     };
+    const start = () => {
+      if (running || !near) return;
+      running = true;
+      raf = requestAnimationFrame(tick);
+    };
+    const onResize = () => {
+      sc = scroller(el0);
+      wrote.length = 0;
+      start();
+    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        near = e.isIntersecting;
+        if (near) start();
+      },
+      { rootMargin: "50% 0px" }
+    );
+    io.observe(el0);
+    addEventListener("scroll", start, { passive: true, capture: true });
+    addEventListener("resize", onResize);
+    running = true;
     tick();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      removeEventListener("scroll", start, { capture: true } as EventListenerOptions);
+      removeEventListener("resize", onResize);
+    };
   }, [N]);
 
   // sideways wheel, drag and swipe all turn into scrolling, so there is one position to follow
@@ -132,7 +189,7 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
       if (!d.moved && Math.abs(dx) < 6) return;
       d.moved = true;
       d.x = e.clientX;
-      const W = pages.current[0]?.offsetWidth || 500;
+      const W = pages.current[Math.round(pos.current.f)]?.offsetWidth || 500;
       const { per } = geo();
       scrollBy_((-dx / (W * 0.45)) * per);
       stage.classList.add("is-dragging");
@@ -171,7 +228,7 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
       t.v = (p.clientX - t.lx) / Math.max(1, now - t.lt);
       t.lx = p.clientX;
       t.lt = now;
-      const W = pages.current[0]?.offsetWidth || 300;
+      const W = pages.current[Math.round(pos.current.f)]?.offsetWidth || 300;
       const { per } = geo();
       // the page follows the finger, but one swipe never goes further than the next or previous page
       const home = Math.round(t.from);
@@ -259,9 +316,7 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
                 aria-label={`${pc.title}. ${i === cur ? OPEN : "Flip to this page"}`}
               >
                 {pc.img && !pc.art ? (
-                  <>
-                    {/* a tall poster shows whole, on a blurred copy of itself, instead of being cropped to the wide page */}
-                    <img className="lns-wb__bg" src={pc.img} alt="" loading="lazy" decoding="async" draggable={false} aria-hidden="true" />
+                  seen.current.has(i) && (
                     <img
                       className="lns-wb__img"
                       src={pc.img}
@@ -274,7 +329,7 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
                         im.parentElement?.classList.toggle("is-tall", im.naturalHeight > im.naturalWidth * 1.05);
                       }}
                     />
-                  </>
+                  )
                 ) : (
                   <Pic c={pc} crop={[50, 30, 1]} way={0} />
                 )}

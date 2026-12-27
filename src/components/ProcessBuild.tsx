@@ -1403,6 +1403,10 @@ export default function ProcessBuild({
         if (pinned && target > 0.15 && target < N - 1) pin.classList.add("is-idle");
       }, 3200);
     };
+    let readRaf = 0;
+    const readSoon = () => {
+      if (!readRaf) readRaf = requestAnimationFrame(() => { readRaf = 0; read(); });
+    };
     const read = () => {
       const r = sec.getBoundingClientRect();
       const total = r.height - window.innerHeight;
@@ -1440,13 +1444,14 @@ export default function ProcessBuild({
     q = target;
     paint();
     // capture:true also catches scrolling inside a container (smooth-scroll wrappers, overflow:auto mains)
-    document.addEventListener("scroll", read, { passive: true, capture: true });
+    document.addEventListener("scroll", readSoon, { passive: true, capture: true });
     window.addEventListener("resize", read);
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(readRaf);
       clearTimeout(idle);
       ro.disconnect();
-      document.removeEventListener("scroll", read, { capture: true });
+      document.removeEventListener("scroll", readSoon, { capture: true });
       window.removeEventListener("resize", read);
     };
   }, []);

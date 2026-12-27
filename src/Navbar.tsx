@@ -122,9 +122,17 @@ export default function Navbar({ theme = "light", onToggleTheme, isContactPage =
       setActiveSection(matched);
     };
 
-    window.addEventListener("scroll", onScrollSpy, { passive: true });
+    // measured once per frame at most, not on every scroll event
+    let spyRaf = 0;
+    const onSpy = () => {
+      if (!spyRaf) spyRaf = requestAnimationFrame(() => { spyRaf = 0; onScrollSpy(); });
+    };
+    window.addEventListener("scroll", onSpy, { passive: true });
     onScrollSpy();
-    return () => window.removeEventListener("scroll", onScrollSpy);
+    return () => {
+      cancelAnimationFrame(spyRaf);
+      window.removeEventListener("scroll", onSpy);
+    };
   }, [isContactPage, isAboutPage]);
 
   return (

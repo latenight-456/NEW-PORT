@@ -245,10 +245,23 @@ export default function NightFooter() {
   const [now, setNow] = useState<Date | null>(null);
 
   // the clock, ticking in the studio's time zone
+  // (it only ticks while the footer is on screen, so the footer does not redraw every second for nobody)
   useEffect(() => {
     setNow(new Date());
-    const t = window.setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
+    let t = 0;
+    const io = new IntersectionObserver(([en]) => {
+      clearInterval(t);
+      t = 0;
+      if (en.isIntersecting) {
+        setNow(new Date());
+        t = window.setInterval(() => setNow(new Date()), 1000);
+      }
+    });
+    if (ref.current) io.observe(ref.current);
+    return () => {
+      io.disconnect();
+      clearInterval(t);
+    };
   }, []);
 
   // the glow: one soft light drifting behind the footer, between the code logo and the wordmark
@@ -591,8 +604,8 @@ const CSS = `
 .lns-nf__cell--moon .lns-nf__mood{margin-top:0;font-size:15px;color:var(--nf-ink)}
 .lns-nf__moon{width:56px;height:56px;flex:none;filter:drop-shadow(0 0 14px rgba(243,230,196,.25))}
 .lns-nf__avail{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500}
-.lns-nf__avail i{width:9px;height:9px;border-radius:50%;background:var(--nf-red);box-shadow:0 0 0 0 rgba(237,29,4,.6);animation:lnsNfPulse 2s infinite}
-@keyframes lnsNfPulse{70%{box-shadow:0 0 0 9px rgba(237,29,4,0)}100%{box-shadow:0 0 0 0 rgba(237,29,4,0)}}
+.lns-nf__avail i{position:relative;width:9px;height:9px;border-radius:50%;background:var(--nf-red)}.lns-nf__avail i::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(237,29,4,.6);animation:lnsNfPulse 2s infinite}
+@keyframes lnsNfPulse{0%{transform:scale(1);opacity:1}70%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:0}}
 
 /* link columns */
 .lns-nf__cols{position:relative;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr)) minmax(260px,1.4fr);gap:32px;align-items:start;padding:40px 0 clamp(40px,6vw,80px)}

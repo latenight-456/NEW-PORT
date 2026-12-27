@@ -360,13 +360,24 @@ h1 {
   align-items: center;
   justify-content: center;
   flex: none;
+  position: relative;
+  isolation: isolate;
+}
+/* the pulse ring is its own layer (scale + fade), so it never repaints the hero */
+.pill-play::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(26,26,26,.35);
+  z-index: -1;
   animation: pillPlayPulse 2.4s ease-in-out infinite;
 }
 .pill-play svg { width: 18px; height: 18px; fill: currentColor; margin-left: 2px; }
-.pill:hover .pill-play { animation: none; }
+.pill:hover .pill-play::after { animation: none; opacity: 0; }
 @keyframes pillPlayPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(26,26,26,.35); }
-  50% { box-shadow: 0 0 0 5px rgba(26,26,26,0); }
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.26); opacity: 0; }
 }
 
 .pill-icon {

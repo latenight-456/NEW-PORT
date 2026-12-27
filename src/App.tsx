@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import Navbar from "./Navbar";
 import Hero from "./Hero";
 import About from "./About";
 import Featured from "./Featured";
 import Services from "./Services";
 import Work from "./Work";
-import AboutPage from "./components/AboutPage";
 import ContactPage from "./components/ContactPage";
 import NightFooter from "./components/NightFooter";
 import LogoLoader from "./components/LogoLoader";
@@ -16,6 +15,9 @@ import EasterEggs from "./components/EasterEggs";
 import StickRunner from "./components/StickRunner";
 import { FilmHost } from "./components/Films";
 import { BLACKBURN_WOFF2 } from "./fonts";
+
+// the About page is its own page: its code only downloads when someone opens it, so the home page starts faster
+const AboutPage = lazy(() => import("./components/AboutPage"));
 
 const BLACKBURN_URL = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/Blackburn.woff2";
 
@@ -239,7 +241,9 @@ export default function App() {
             }
           `}</style>
           <div className="about-page-card linen">
-            <AboutPage />
+            <Suspense fallback={null}>
+              <AboutPage />
+            </Suspense>
           </div>
         </div>
       ) : (

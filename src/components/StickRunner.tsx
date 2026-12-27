@@ -133,7 +133,7 @@ export default function StickRunner() {
     let needRefresh = true;
     let lastRefresh = 0;
 
-    const textTerrain = (el: Element): Seg[] | null => {
+    const textTerrainRaw = (el: Element): Seg[] | null => {
       const txt = el.textContent || "";
       if (!txt.trim() || txt.length > 90) return null;
       const r0 = el.getBoundingClientRect();
@@ -186,14 +186,49 @@ export default function StickRunner() {
       return segs;
     };
 
+    // measuring letters is slow (a style read + a range per letter), so a heading's terrain is kept until its text or size changes
+    const terrainCache = new WeakMap<Element, { k: string; t: number; segs: Seg[] | null }>();
+    const textTerrain = (el: Element): Seg[] | null => {
+      const r = el.getBoundingClientRect();
+      const k = `${el.textContent}|${r.width.toFixed(0)}|${r.height.toFixed(0)}|${H.toFixed(1)}`;
+      const c = terrainCache.get(el);
+      const t = performance.now();
+      if (c && c.k === k && t - c.t < 2500) return c.segs;
+      const segs = textTerrainRaw(el);
+      terrainCache.set(el, { k, t, segs });
+      return segs;
+    };
+
+    const watched = new WeakSet<Element>();
+    const nearSet = new Set<Element>();
+    const nearIO = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) nearSet.add(e.target);
+          else nearSet.delete(e.target);
+        }
+        needRefresh = true;
+      },
+      { rootMargin: "50% 0px" }
+    );
+
     const refresh = () => {
       lastRefresh = performance.now();
       needRefresh = false;
       measureH();
       const old = new Map(plats.map((p) => [p.el, p]));
       const next: Plat[] = [];
+      // only elements near the screen are measured: the browser tells us which ones (no layout reads for the rest)
       const els = document.querySelectorAll(CANDIDATES);
       for (const el of Array.from(els)) {
+        if (!watched.has(el)) {
+          watched.add(el);
+          nearIO.observe(el);
+        }
+      }
+      for (const el of nearSet) if (!el.isConnected) nearSet.delete(el);
+      for (const el of Array.from(els)) {
+        if (!nearSet.has(el)) continue;
         if (next.length > 140) break;
         if ((el as HTMLElement).closest("nav, .navbar, [data-no-stick], .lns-ov, .lns-lv, .lns-ld, .lns-wb__host")) continue;
         const r = el.getBoundingClientRect();
@@ -1376,6 +1411,7 @@ export default function StickRunner() {
     }, 1400);
 
     return () => {
+      nearIO.disconnect();
       clearTimeout(startT);
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
