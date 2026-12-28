@@ -7,13 +7,17 @@ import { useEffect, useRef } from "react";
      measured from that glyph every time the layout changes.
    • The tops of real things on the page are his ground: every hero letter (per glyph,
      so he steps up from an "i" to an "h"), headings, images, videos, cards and buttons.
-   • Desktop: he chases the mouse pointer, stops at a distance and fires short bursts
-     at it. Hover right on top of him and he backflips away. Click him (or swipe the
-     pointer through him fast) and he gets knocked flying, lands, gets up angry.
-   • Phones: a tap is his target for a few seconds. Tap him to knock him over.
+   • First visit: he gives a tour (TOUR below): presents the portrait, points things out,
+     drops to the bottom of the screen and asks for a scroll, then meets you in each section.
+     It runs once per browser and can be skipped from his speech bubble.
+   • Click him and he suits up (black cowl, two pointed ears, cape) and takes the cursor
+     hostage until you type "please". Shake the mouse hard and it comes loose; then he
+     shoots at the pointer for a few seconds before calling a truce. Esc always lets go.
+   • Phones: tap him; "please" is a button, five quick taps break free.
    • Scroll and he follows: when his ground leaves the screen he shoots a grapple line
      at something on screen and swings over to it.
-   • He is drawn on one fixed canvas with pointer-events: none, so he never blocks a click.
+   • He is drawn on one fixed canvas with pointer-events: none, so he never blocks a click
+     (except while he holds the cursor).
    • prefers-reduced-motion: he does not appear at all.
    ──────────────────────────────────────────────────────────────────────────── */
 
@@ -57,6 +61,39 @@ const CANDIDATES = [
   "[data-stick]",
 ].join(",");
 
+/* ── the tour: edit the lines here ──────────────────────────────────────────
+   Each step: where he stands (`on`: element, `at`: 0..1 across it, or `floor`: the bottom
+   edge of the screen), what he points at, and what he says (text, seconds). A step with
+   `until` waits there until that section scrolls into view. `sec` is the section the step
+   belongs to: if the visitor scrolls ahead, he skips to that section's first step. */
+type TourStep = {
+  sec: number;
+  on?: string;
+  match?: RegExp; // pick the element among `on` matches whose text matches
+  at?: number;
+  floor?: boolean;
+  point?: string | "down";
+  present?: boolean;
+  lines: [string, number][];
+  until?: string; // selector whose top must reach mid-screen
+};
+const SECTIONS = ["#hero", "#selected-work", ".about-track", ".services-section", ".work-section"];
+const TOUR: TourStep[] = [
+  { sec: 0, on: "#hero h1 .hw", match: /Richy/, at: 0.12, point: "#hero .avatar-flipper", present: true, lines: [["Ladies and gentlemen…", 1.9], ["here is the boy.", 2.6]] },
+  { sec: 0, on: "#hero h1 .hw", match: /Richy/, at: 0.12, point: 'a[href="#/about"], .nav-menu-btn', lines: [["You can find more about him in the About section.", 3.2]] },
+  { sec: 0, on: "#hero h1 .hw", match: /Designing/, at: 0.85, point: "#hero .pill", lines: [["Hit play for his launch film.", 2.6]] },
+  { sec: 0, on: "#hero .cta", at: 0.2, point: "#hero .cta", lines: [["And this one gets you talking to him.", 2.8]] },
+  { sec: 0, floor: true, point: "down", lines: [["Scroll down. I'll meet you there.", 0]], until: "#selected-work" },
+  { sec: 1, on: "#ft-title", at: 0.08, point: "#selected-work .ft-tile", lines: [["Real businesses. Real work.", 2.4], ["Tap any of these for the full story.", 2.8]] },
+  { sec: 1, floor: true, point: "down", lines: [["Keep going.", 0]], until: ".about-track" },
+  { sec: 2, on: "#lns-dm-title", at: 0.06, point: "#lns-dm-title", lines: [["He means every word of that.", 2.6]] },
+  { sec: 2, floor: true, point: "down", lines: [["More below.", 0]], until: ".services-section" },
+  { sec: 3, on: "#lns-sp-title", at: 0.1, point: "#services", lines: [["Websites, systems, branding, design, video.", 3], ["Pick one. He builds it.", 2.4]] },
+  { sec: 3, floor: true, point: "down", lines: [["Now the fun part.", 0]], until: ".work-section" },
+  { sec: 4, on: "#lns-wip-title", at: 0.1, point: "#lns-wip-title", lines: [["Watch a site get built from a blank page.", 3], ["That's the tour. Click me if you dare.", 3.2]] },
+];
+const TOUR_KEY = "lns_stick_toured";
+
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -97,12 +134,20 @@ const JOINTS: (keyof Pose)[] = ["hip", "sh", "head", "kL", "fL", "kR", "fR", "eL
 
 export default function StickRunner() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const shieldRef = useRef<HTMLDivElement>(null);
+  const floorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = canvas.getContext("2d")!;
+    const bubble = bubbleRef.current!;
+    const bText = bubble.querySelector(".lns-sb__t") as HTMLSpanElement;
+    const bBtns = bubble.querySelector(".lns-sb__btns") as HTMLSpanElement;
+    const shield = shieldRef.current!;
+    const floorEl = floorRef.current!;
     const mctx = document.createElement("canvas").getContext("2d")!; // for glyph metrics
 
     let vw = window.innerWidth;
@@ -219,16 +264,19 @@ export default function StickRunner() {
       const old = new Map(plats.map((p) => [p.el, p]));
       const next: Plat[] = [];
       // only elements near the screen are measured: the browser tells us which ones (no layout reads for the rest)
-      const els = document.querySelectorAll(CANDIDATES);
-      for (const el of Array.from(els)) {
+      const els0 = Array.from(document.querySelectorAll(CANDIDATES));
+      if (tourEl && !els0.includes(tourEl)) els0.unshift(tourEl);
+      const els = els0;
+      for (const el of els) {
         if (!watched.has(el)) {
           watched.add(el);
           nearIO.observe(el);
         }
       }
       for (const el of nearSet) if (!el.isConnected) nearSet.delete(el);
-      for (const el of Array.from(els)) {
-        if (!nearSet.has(el)) continue;
+      for (const el of els) {
+        const forced = el === tourEl;
+        if (!nearSet.has(el) && !forced) continue;
         if (next.length > 140) break;
         if ((el as HTMLElement).closest("nav, .navbar, [data-no-stick], .lns-ov, .lns-lv, .lns-ld, .lns-wb__host")) continue;
         const r = el.getBoundingClientRect();
@@ -236,7 +284,7 @@ export default function StickRunner() {
         if (r.bottom < -vh * 0.5 || r.top > vh * 1.5) continue;
         if ((el as HTMLElement).offsetParent === null && el.tagName !== "BODY") continue; // display:none or position:fixed
         // in view: make sure the top edge is not covered by something else (overlays, clipped carousels)
-        if (r.top > 0 && r.top < vh - 4) {
+        if (!forced && r.top > 0 && r.top < vh - 4) {
           const cx = clamp(r.left + r.width / 2, 1, vw - 1);
           const hit = document.elementFromPoint(cx, r.top + 3);
           if (hit && hit !== el && !el.contains(hit) && !hit.contains(el)) continue;
@@ -259,8 +307,14 @@ export default function StickRunner() {
     };
 
     let segs: WSeg[] = [];
+    let floorOn = false;
+    const floorPlat: Plat = { el: floorEl, text: false, local: [], rect: null };
     const updateSegs = () => {
       segs = [];
+      if (floorOn) {
+        const r = (floorPlat.rect = floorEl.getBoundingClientRect());
+        segs.push({ x1: 6, x2: vw - 6, y: r.top, p: floorPlat });
+      }
       for (const p of plats) {
         if (!p.el.isConnected) continue;
         const r = p.el.getBoundingClientRect();
@@ -330,15 +384,42 @@ export default function StickRunner() {
       born: false,
       flinch: 0,
       drop: false,
+      dropTo: null as V | null,
       fallFrom: 0,
+      arrived: false,
+      pointAt: null as V | null,
+      pointK: 0,
+      present: -1, // seconds into a grand presentation
+      bow: 0,
+      extraLean: 0,
+      suit: 0, // 0..1 night suit (cowl, ears, cape)
     };
+    type Mode = "tour" | "free" | "hostage" | "angry";
+    let mode: Mode = "free";
+    let resumeMode: Mode = "free";
+    let tourDone = false;
+    try {
+      tourDone = localStorage.getItem(TOUR_KEY) === "1";
+    } catch (_) {}
+    let tourI = 0;
+    let tourPhase: "go" | "talk" | "wait" = "go";
+    let tourT = 0;
+    let lineI = 0;
+    let lineT = 0;
+    let floorX = 0;
+    let tourGoal: { s: WSeg; x: number } | null = null;
+    let tourEl: Element | null = null; // forced into the platform list while he heads there
+    let angryT = 0;
+    let angrySaid = false;
+    let greeted = false;
+    const hostage = { t: 0, s: 0, tx: 0, ty: 0, keys: "", touch: false, taps: [] as number[], line: "" };
     let pose: Pose | null = null;
 
     const pointer = { x: vw / 2, y: vh / 2, t: -99, vx: 0, vy: 0, touch: false, has: false };
     const bullets: { x: number; y: number; vx: number; vy: number; life: number }[] = [];
-    const sparks: { x: number; y: number; vx: number; vy: number; life: number; max: number; ring?: boolean }[] = [];
+    const sparks: { x: number; y: number; vx: number; vy: number; life: number; max: number; ring?: boolean; smoke?: boolean }[] = [];
     let now = 0;
-    if (import.meta.env.DEV) (window as any).__lnsStick = { me, pointer, segs: () => segs };
+    if (import.meta.env.DEV) (window as any).__lnsStick = { me, pointer, segs: () => segs, info: () => ({ mode, tourI, tourPhase, s: hostage.s, H }) };
     let lastScroll = -99;
 
     const G = () => 42 * H;
@@ -538,6 +619,20 @@ export default function StickRunner() {
     /* ── input ───────────────────────────────────────────────────────────────── */
     const body = (): V => ({ x: me.x, y: me.y - H * 0.5 });
     const onMove = (e: PointerEvent) => {
+      if (mode === "hostage") {
+        // tug of war: every pixel of real movement counts as pulling
+        const dx = pointer.has ? e.clientX - pointer.x : 0;
+        const dy = pointer.has ? e.clientY - pointer.y : 0;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.t = performance.now() / 1000;
+        if (e.pointerType === "mouse") {
+          hostage.s += Math.hypot(dx, dy);
+          hostage.tx = clamp(hostage.tx + dx * 0.03, -H * 0.5, H * 0.5);
+          hostage.ty = clamp(hostage.ty + dy * 0.03, -H * 0.4, H * 0.3);
+        }
+        return;
+      }
       const t = performance.now() / 1000;
       const dt = Math.max(t - pointer.t, 1 / 240);
       const nx = e.clientX;
@@ -547,7 +642,7 @@ export default function StickRunner() {
         pointer.vy = (ny - pointer.y) / dt;
         // a fast swipe straight through him knocks him over
         const sp = Math.hypot(pointer.vx, pointer.vy);
-        if (e.pointerType === "mouse" && sp > 900 && me.state !== "tumble") {
+        if (e.pointerType === "mouse" && sp > 900 && mode === "angry" && me.state !== "tumble") {
           const b = body();
           const ax = pointer.x;
           const ay = pointer.y;
@@ -567,11 +662,21 @@ export default function StickRunner() {
       pointer.touch = e.pointerType !== "mouse";
     };
     const onDown = (e: PointerEvent) => {
+      if (mode === "hostage") {
+        if ((e.target as Element | null)?.closest?.(".lns-sb")) return; // his "please" button
+        const t = performance.now() / 1000;
+        hostage.taps = hostage.taps.filter((q) => t - q < 1.4).concat(t);
+        hostage.tx = clamp(e.clientX - me.x, -1, 1) * H * 0.4;
+        if (e.pointerType !== "mouse" && hostage.taps.length >= 5) breakFree();
+        return;
+      }
       const b = body();
-      const reach = Math.max(H * 0.7, e.pointerType === "mouse" ? 10 : 22);
+      const reach = Math.max(H * 0.7, e.pointerType === "mouse" ? 18 : 24);
       if (Math.abs(e.clientX - b.x) < reach && Math.abs(e.clientY - b.y) < reach + H * 0.2) {
-        knock(e.clientX, e.clientY, e.pointerType === "mouse" ? 0.55 : 0.7);
-        me.angry = 5;
+        if (mode === "angry") {
+          knock(e.clientX, e.clientY, e.pointerType === "mouse" ? 0.55 : 0.7);
+          me.angry = 5;
+        } else if (me.state !== "tumble" && me.state !== "down" && me.state !== "getup") startHostage(e.pointerType !== "mouse", e.clientX, e.clientY);
         return;
       }
       pointer.x = e.clientX;
@@ -580,6 +685,13 @@ export default function StickRunner() {
       pointer.has = true;
       pointer.touch = e.pointerType !== "mouse";
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (mode !== "hostage") return;
+      if (e.key === "Escape") return release("Fine. Spoilsport.");
+      if (e.key.length !== 1) return;
+      hostage.keys = (hostage.keys + e.key.toLowerCase()).slice(-8);
+      if (hostage.keys.endsWith("please") || hostage.keys.endsWith("pls")) release("Good manners. Off you go.", true);
+    };
     const onScroll = () => {
       lastScroll = performance.now() / 1000;
       if (performance.now() - lastRefresh > 220) needRefresh = true;
@@ -587,6 +699,299 @@ export default function StickRunner() {
     const onLeave = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return; // a finger lifting also "leaves"
       pointer.t = -99; // mouse left the window: he calms down
+    };
+
+    /* ── talking ─────────────────────────────────────────────────────────────── */
+    let sayText = "";
+    let sayStart = 0;
+    let sayUntil = 0;
+    let sayN = -1;
+    let bubbleW = 0;
+    let bubbleH = 0;
+    /* dur 0 = stays until the next line or hush() */
+    const say = (text: string, dur: number, btns: { label: string; on: () => void }[] = []) => {
+      sayText = text;
+      sayStart = now;
+      sayUntil = dur > 0 ? now + dur : Infinity;
+      sayN = -1;
+      bText.textContent = text; // full text first, to size the bubble once
+      bBtns.replaceChildren(
+        ...btns.map((b) => {
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "lns-sb__b";
+          el.textContent = b.label;
+          el.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            b.on();
+          });
+          return el;
+        })
+      );
+      bText.style.minWidth = "";
+      bubble.classList.add("is-on");
+      bubbleW = bubble.offsetWidth;
+      bubbleH = bubble.offsetHeight;
+      bText.style.minWidth = bText.offsetWidth + "px"; // no reflow while it types
+    };
+    const hush = () => {
+      sayUntil = 0;
+      bubble.classList.remove("is-on");
+    };
+    const tickBubble = (p: Pose) => {
+      if (!bubble.classList.contains("is-on")) return;
+      if (now > sayUntil) return hush();
+      const n = Math.min(sayText.length, Math.floor((now - sayStart) * 42) + 1);
+      if (n !== sayN) {
+        sayN = n;
+        bText.textContent = sayText.slice(0, n);
+      }
+      const hx = clamp(p.head.x, 8, vw - 8);
+      const above = p.head.y - H * 0.34 - bubbleH - 10 > 6;
+      let x = clamp(hx - bubbleW * 0.28, 8, vw - bubbleW - 8);
+      let y = p.head.y - H * 0.34 - bubbleH - 10;
+      let side = "";
+      if (!above) {
+        // no room over his head: speak from beside him, so the heading under his feet stays readable
+        side = hx + H * 0.7 + bubbleW < vw - 8 ? "right" : "left";
+        x = clamp(side === "right" ? hx + H * 0.7 : hx - H * 0.7 - bubbleW, 8, Math.max(8, vw - bubbleW - 8));
+        y = clamp(me.y - bubbleH - 4, 6, vh - bubbleH - 8);
+      }
+      bubble.dataset.side = side;
+      bubble.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      bubble.style.setProperty("--tail", `${clamp(hx - x, 14, bubbleW - 14)}px`);
+      bubble.style.setProperty("--tail-y", `${clamp(p.head.y - y, 14, bubbleH - 14)}px`);
+    };
+
+    /* ── the tour ────────────────────────────────────────────────────────────── */
+    const find = (sel: string, m?: RegExp): Element | null =>
+      m ? Array.from(document.querySelectorAll(sel)).find((e) => m.test(e.textContent || "")) || null : document.querySelector(sel);
+    const sectionNow = () => {
+      let c = 0;
+      SECTIONS.forEach((q, i) => {
+        const e = document.querySelector(q);
+        if (e && e.getBoundingClientRect().top < vh * 0.45) c = i;
+      });
+      return c;
+    };
+    const skipBtn = () => [{ label: "skip tour", on: () => finishTour("Okay. I'll be around.") }];
+    const beginStep = (i: number) => {
+      const st = TOUR[i];
+      tourI = i;
+      tourPhase = "go";
+      tourT = 0;
+      lineI = 0;
+      lineT = 0;
+      tourGoal = null;
+      me.pointAt = null;
+      me.present = -1;
+      floorOn = !!st.floor;
+      if (st.floor) floorX = clamp(me.x, vw * 0.15, vw * 0.85);
+      tourEl = st.on ? find(st.on, st.match) : null;
+      needRefresh = true;
+      if (sayUntil === Infinity) hush();
+    };
+    const finishTour = (last?: string) => {
+      tourDone = true;
+      greeted = true;
+      try {
+        localStorage.setItem(TOUR_KEY, "1");
+      } catch (_) {}
+      mode = "free";
+      tourGoal = null;
+      tourEl = null;
+      floorOn = false;
+      me.pointAt = null;
+      me.present = -1;
+      if (last) say(last, 2.2);
+      else hush();
+    };
+    const nextStep = () => (tourI + 1 < TOUR.length ? beginStep(tourI + 1) : finishTour());
+    const tickTour = (dt: number) => {
+      const home = !!document.querySelector("#hero");
+      if (mode === "free" && !tourDone && home && me.born) {
+        mode = "tour";
+        const c = sectionNow();
+        beginStep(Math.max(0, TOUR.findIndex((q) => q.sec === c)));
+      }
+      if (mode !== "tour") return;
+      if (!home) {
+        mode = "free"; // another page: the tour picks up again on the way back
+        tourGoal = null;
+        tourEl = null;
+        floorOn = false;
+        me.pointAt = null;
+        hush();
+        return;
+      }
+      const st = TOUR[tourI];
+      const c = sectionNow();
+      if (c > st.sec) {
+        const n = TOUR.findIndex((q) => q.sec === c);
+        if (n > tourI) return beginStep(n);
+      }
+      // where to stand
+      if (st.floor) {
+        const fs = segs.find((q) => q.p === floorPlat);
+        tourGoal = fs ? { s: fs, x: floorX } : null;
+      } else {
+        const own = tourEl ? segs.filter((q) => q.p.el === tourEl && q.y > 50 && q.y < vh - 4) : [];
+        if (own.length) {
+          const lo = Math.min(...own.map((q) => q.x1));
+          const hi = Math.max(...own.map((q) => q.x2));
+          const x = clamp(lerp(lo, hi, st.at ?? 0.5), 10, vw - 10);
+          let b = own[0];
+          let bd = Infinity;
+          for (const q of own) {
+            const d = x < q.x1 ? q.x1 - x : x > q.x2 ? x - q.x2 : 0;
+            if (d < bd) {
+              bd = d;
+              b = q;
+            }
+          }
+          tourGoal = { s: b, x: clamp(x, b.x1 + 1, b.x2 - 1) };
+        } else tourGoal = null;
+      }
+      tourT += dt;
+      if (tourPhase === "go") {
+        if (!st.floor && !tourEl) return nextStep();
+        const there = me.arrived && (me.state === "stand" || me.state === "land");
+        if (!there && tourT < 9) return;
+        if (!there && !tourGoal) return; // scrolled away from it: wait for the visitor
+        tourPhase = "talk";
+        tourT = 0;
+        lineT = 0;
+        if (st.present) me.present = 0;
+        say(st.lines[0][0], st.lines[0][1] ? 0 : 0, skipBtn());
+      }
+      // keep pointing at it, wherever it moves
+      if (st.point === "down") {
+        const f = me.f;
+        me.pointAt = { x: me.x + f * H * 0.6, y: me.y - H * 0.35 + Math.sin(now * 7) * H * 0.22 };
+      } else if (st.point) {
+        // first match that is actually showing (the About link lives in the menu on phones)
+        const r = Array.from(document.querySelectorAll(st.point), (e) => e.getBoundingClientRect()).find((q) => q.width > 0 && q.height > 0);
+        if (r) {
+          me.pointAt = { x: clamp(r.left + r.width / 2, 0, vw), y: clamp(r.top + Math.min(r.height / 2, 220), 0, vh) };
+        }
+      }
+      if (tourPhase === "talk") {
+        lineT += dt;
+        const d = st.lines[lineI][1];
+        if (d === 0) tourPhase = "wait";
+        else if (lineT > d) {
+          if (lineI + 1 < st.lines.length) {
+            lineI++;
+            lineT = 0;
+            say(st.lines[lineI][0], 0, skipBtn());
+          } else if (st.present && lineT < d + 0.8) {
+            me.bow = Math.min(1, me.bow + dt * 6); // take a bow
+            me.pointAt = null;
+          } else nextStep();
+        }
+      } else if (tourPhase === "wait" && st.until) {
+        const e = document.querySelector(st.until);
+        if (!e || e.getBoundingClientRect().top < vh * 0.55) nextStep();
+      }
+    };
+
+    /* ── cursor hostage ──────────────────────────────────────────────────────── */
+    const cursorAt = (): V => ({
+      x: me.x + me.f * H * 0.36 + hostage.tx + (hostage.s > 150 ? Math.sin(now * 55) * Math.min(3, hostage.s / 500) : 0),
+      y: me.y - H * 0.72 + hostage.ty,
+    });
+    const pleaseBtn = () => (hostage.touch ? [{ label: "please", on: () => release("Good manners. Off you go.", true) }] : []);
+    const puff = () => {
+      for (let i = 0; i < 9; i++) {
+        const a = Math.random() * Math.PI * 2;
+        sparks.push({ x: me.x + Math.cos(a) * H * 0.2, y: me.y - H * 0.5 + Math.sin(a) * H * 0.35, vx: Math.cos(a) * H * 1.6, vy: Math.sin(a) * H * 1.2 - H, life: 0.45, max: 0.45, smoke: true });
+      }
+    };
+    const startHostage = (touch: boolean, x: number, y: number) => {
+      resumeMode = mode === "hostage" || mode === "angry" ? resumeMode : mode;
+      mode = "hostage";
+      hostage.t = 0;
+      hostage.s = 0;
+      hostage.tx = 0;
+      hostage.ty = 0;
+      hostage.keys = "";
+      hostage.taps = [];
+      hostage.touch = touch;
+      hostage.line = "";
+      pointer.x = x;
+      pointer.y = y;
+      me.vx = 0;
+      me.pointAt = null;
+      me.present = -1;
+      if (Math.abs(x - me.x) > 2) me.f = Math.sign(x - me.x);
+      puff();
+      shield.style.display = "block";
+      say(touch ? "Gotcha. Say please." : "Your cursor is mine now. Say please.", 0, pleaseBtn());
+    };
+    const endHostage = () => {
+      shield.style.display = "none";
+      me.extraLean = 0;
+      if (resumeMode === "tour") {
+        // pick the tour up where it was: say the current line again
+        tourPhase = "go";
+        tourT = 0;
+        lineI = 0;
+      }
+    };
+    const release = (line: string, polite = false) => {
+      endHostage();
+      mode = resumeMode;
+      holdTour = 2.4;
+      if (polite) me.bow = 1;
+      puff();
+      say(line, 2.2);
+    };
+    const breakFree = () => {
+      const dir = Math.sign(hostage.tx) || 1;
+      endHostage();
+      mode = "angry";
+      angryT = 9;
+      angrySaid = false;
+      hush();
+      knock(me.x - dir * 20, me.y, 0.7); // still hanging on when you yank it away
+      me.angry = 9;
+      pointer.has = true;
+      pointer.t = performance.now() / 1000;
+    };
+    let holdTour = 0;
+    const tickHostage = (dt: number) => {
+      if (mode !== "hostage") return;
+      hostage.t += dt;
+      hostage.s *= Math.exp(-2 * dt);
+      hostage.tx *= Math.exp(-5 * dt);
+      hostage.ty *= Math.exp(-5 * dt);
+      me.extraLean = -me.f * clamp(hostage.tx / (H * 0.5), -1, 1) * 0.4 - 0.08;
+      if (me.offscreen > 0.2) return release("Next time.");
+      if (!hostage.touch && hostage.s > 2300) return breakFree();
+      let line = hostage.line;
+      if (hostage.s > 1400) line = "Hey! Stop pulling!";
+      else if (hostage.s > 450) line = "Nope. Still mine.";
+      else if (hostage.t > 7 && hostage.s < 150) line = hostage.touch ? "The button. Press it." : "Type it. P-L-E-A-S-E.";
+      if (line !== hostage.line) {
+        hostage.line = line;
+        say(line, 0, pleaseBtn());
+      }
+      if (hostage.t > 18) release("You're no fun. Take it.");
+    };
+    const tickAngry = (dt: number) => {
+      if (mode !== "angry") return;
+      if (!angrySaid && me.state === "stand" && me.ground) {
+        angrySaid = true;
+        say("Oh, it's ON.", 1.8);
+      }
+      if (me.state !== "down" && me.state !== "getup" && me.state !== "tumble") angryT -= dt;
+      if (angryT <= 0 && me.burst <= 0 && me.ground) {
+        mode = resumeMode;
+        me.angry = 0;
+        holdTour = 2.4;
+        puff();
+        say("Fine. Truce.", 2.2);
+      }
     };
 
     /* ── simulation ──────────────────────────────────────────────────────────── */
@@ -623,7 +1028,7 @@ export default function StickRunner() {
       }
 
       // grounded and about to scroll off the top/bottom: grapple to something on screen
-      if (me.ground && scrolling && (me.y < 76 || me.y > vh - 12) && me.state !== "down" && me.state !== "getup") {
+      if (me.ground && scrolling && me.gEl !== floorPlat && mode !== "hostage" && (me.y < 76 || me.y > vh - 12) && me.state !== "down" && me.state !== "getup") {
         const px = active ? pointer.x : clamp(me.x, vw * 0.2, vw * 0.8);
         const py = active ? pointer.y : vh * 0.5;
         const tg = pickTarget(px, py);
@@ -648,17 +1053,24 @@ export default function StickRunner() {
           let want = 0; // desired horizontal speed
           let shoot = false;
           me.drop = false;
-          if (active) {
+          me.arrived = false;
+          const chase = mode === "angry" && active;
+          const goalT = !chase && (mode === "tour" || mode === "angry") ? tourGoal : null;
+          const going = chase || !!goalT;
+          // in a fight, a pointer right on top of him makes him backflip out of the way
+          if (chase && !pointer.touch && me.flinch <= 0 && me.state !== "land" && Math.hypot(pointer.x - me.x, pointer.y - (me.y - H * 0.7)) < H * 1.1) {
+            me.flinch = 1.2;
+            backflip(pointer.x);
+            break;
+          }
+          if (mode === "hostage") {
             me.idle = 0;
             if (me.state === "sit") setState("stand");
-            const tg = pickTarget(pointer.x, pointer.y);
+          } else if (going) {
+            me.idle = 0;
+            if (me.state === "sit") setState("stand");
+            const tg = chase ? pickTarget(pointer.x, pointer.y) : goalT;
             const dist = Math.hypot(pointer.x - me.x, pointer.y - (me.y - H * 0.7));
-            // pointer hovering right on him: he backflips out of the way
-            if (!pointer.touch && dist < H * 1.1 && me.flinch <= 0 && me.state !== "land") {
-              me.flinch = 1.2;
-              backflip(pointer.x);
-              break;
-            }
             if (tg) {
               const dy = tg.s.y - me.y;
               const dx = tg.x - me.x;
@@ -667,7 +1079,8 @@ export default function StickRunner() {
                 if (Math.abs(dx) > H * 0.4) {
                   const far = Math.abs(dx) > H * 8;
                   want = Math.sign(dx) * (far ? 10.5 : Math.abs(dx) > H * 2.5 ? 6.5 : 3) * H;
-                } else shoot = true;
+                } else if (chase) shoot = true;
+                else me.arrived = true;
               } else if (dy < 0 && dy > -H * 3.4 && Math.abs(dx) < H * 9) {
                 startJump(tg.x, tg.s.y, 0.6);
                 break;
@@ -679,11 +1092,12 @@ export default function StickRunner() {
                 if (tg.x > eL - H * 0.2 && tg.x < eR + H * 0.2) goX = tg.x - eL < eR - tg.x ? eL - H : eR + H;
                 want = Math.sign(goX - me.x) * (Math.abs(goX - me.x) > H * 3 ? 7 : 4) * H;
                 me.drop = true;
+                me.dropTo = goX === tg.x ? { x: tg.x, y: tg.s.y } : null;
               } else {
                 shootRope(tg.s, tg.x);
                 break;
               }
-              if (dist < 440 && (shoot || dist < H * 9)) shoot = true;
+              if (chase && dist < 440 && (shoot || dist < H * 9)) shoot = true;
             }
             // stuck (blocked by a wall of letters, etc.): rope out
             if (Math.abs(want) > 0) {
@@ -694,6 +1108,10 @@ export default function StickRunner() {
                 break;
               }
             } else me.stuck = 0;
+          } else if (mode === "tour") {
+            // tour step with nowhere to go yet: stay put and present
+            me.idle = 0;
+            if (me.state === "sit") setState("stand");
           } else {
             // nobody around: wander, look about, sit down eventually
             me.idle += dt;
@@ -740,6 +1158,7 @@ export default function StickRunner() {
           const dv = want - me.vx;
           me.vx += clamp(dv, -acc * dt, acc * dt);
           if (Math.abs(me.vx) > 0.4 * H && me.aimAmt < 0.3) me.f = Math.sign(me.vx);
+          else if (me.pointAt && me.pointK > 0.2 && Math.abs(me.pointAt.x - me.x) > 2) me.f = Math.sign(me.pointAt.x - me.x);
           me.lastX = me.x;
 
           // move along the ground, stepping over letter tops
@@ -752,6 +1171,11 @@ export default function StickRunner() {
               attach(ahead);
             } else {
               // edge or a tall step: is there something to hop onto ahead?
+              if (me.drop && me.dropTo && Math.abs(me.dropTo.x - me.x) > H * 0.8 && (me.dropTo.x - me.x) * me.vx > 0) {
+                // his mark is further out than the edge: leap to it instead of stepping off
+                startJump(me.dropTo.x, me.dropTo.y, 0.35);
+                break;
+              }
               if (me.drop) {
                 me.x = nx;
                 me.ground = null;
@@ -769,12 +1193,12 @@ export default function StickRunner() {
               for (let k = 1; k <= 12 && !hop; k++) {
                 hop = groundAt(me.x + Math.sign(me.vx) * k * H * 0.4, me.y, H * 1.6, H * 1.6);
               }
-              if (hop && (active || me.wanderX !== null)) {
+              if (hop && (going || me.wanderX !== null)) {
                 const lx = Math.sign(me.vx) > 0 ? hop.x1 + H * 0.5 : hop.x2 - H * 0.5;
                 startJump(clamp(lx, hop.x1, hop.x2), hop.y, 0.5);
                 break;
               }
-              if (!active) {
+              if (!going) {
                 // idle and at an edge: turn back
                 me.vx = 0;
                 me.wanderX = null;
@@ -810,6 +1234,10 @@ export default function StickRunner() {
             // a little air control toward the target
             const tg = pickTarget(pointer.x, pointer.y);
             if (tg) me.vx += clamp(tg.x - me.x, -1, 1) * 2 * H * dt;
+          }
+          if (me.state === "air" && !me.flip && mode === "tour" && tourGoal && me.vy > 0 && tourGoal.s.y > me.y) {
+            // dropping down to his next mark: steer onto it
+            me.vx += clamp(clamp((tourGoal.x - me.x) * 6, -7 * H, 7 * H) - me.vx, -45 * H * dt, 45 * H * dt);
           }
           me.x += me.vx * dt;
           me.y += me.vy * dt;
@@ -933,6 +1361,7 @@ export default function StickRunner() {
       fa: 0.155 * H,
     });
 
+    let lastPoint: V = { x: 0, y: 0 };
     const computePose = (): Pose => {
       const l = L();
       const f = me.f;
@@ -991,6 +1420,7 @@ export default function StickRunner() {
         const hipY = Math.min(Y, lowFoot) - hipUp + (lowFoot - Y) * 0.3;
         hip = { x: X - f * moving * 0.03 * H, y: hipY };
         lean = moving * lerp(0.08, 0.32, sp) + (st === "crouch" ? 0.35 : 0) - me.kick * 0.08 + (me.landSquash > 0 ? 0.25 : 0);
+        lean += me.extraLean + me.bow * 0.95 - (me.present >= 0 ? 0.1 * me.pointK : 0);
         sh = { x: hip.x + f * Math.sin(lean) * l.torso, y: hip.y - Math.cos(lean) * l.torso - breath };
         const headLean = lean * 0.6 + (me.aimAmt > 0 ? 0 : 0);
         head = { x: sh.x + f * Math.sin(headLean) * (l.neck + l.headR), y: sh.y - Math.cos(headLean) * (l.neck + l.headR) };
@@ -1099,6 +1529,44 @@ export default function StickRunner() {
           head.x += Math.cos(aimA) * 0.02 * H * k;
           head.y += Math.sin(aimA) * 0.02 * H * k;
         }
+        if (me.pointK > 0.01 && me.aimAmt < 0.1) {
+          const k = smooth(me.pointK);
+          const mix = (p: V, q: V): V => ({ x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k) });
+          const pt = me.pointAt || lastPoint;
+          let a = Math.atan2(pt.y - sh.y, pt.x - sh.x);
+          const upOut = f > 0 ? -Math.PI * 0.36 : -Math.PI * 0.64;
+          if (me.present >= 0) {
+            // both arms thrown up wide, then one sweeps down onto the star of the show
+            const sw = smooth(clamp((me.present - 0.7) / 0.7, 0, 1));
+            let d = a - upOut;
+            while (d > Math.PI) d -= Math.PI * 2;
+            while (d < -Math.PI) d += Math.PI * 2;
+            a = upOut + d * sw;
+          }
+          const r = ik(sh, dir(a, (l.ua + l.fa) * 0.985, sh), l.ua, l.fa, elbowBend);
+          eR = mix(eR, r.j);
+          hR = mix(hR, r.e);
+          if (me.present >= 0) {
+            const sw = smooth(clamp((me.present - 0.7) / 0.7, 0, 1));
+            const wide = dir(f > 0 ? -Math.PI * 0.68 : -Math.PI * 0.32, (l.ua + l.fa) * 0.98, sh);
+            const hipHand = { x: hip.x - f * 0.03 * H, y: hip.y - 0.04 * H };
+            const t2 = { x: lerp(wide.x, hipHand.x, sw), y: lerp(wide.y, hipHand.y, sw) };
+            const r2 = ik(sh, t2, l.ua, l.fa, f);
+            eL = mix(eL, r2.j);
+            hL = mix(hL, r2.e);
+          }
+          head.y -= 0.01 * H * k;
+        }
+        if (mode === "hostage") {
+          // both hands on the stolen cursor
+          const c = cursorAt();
+          const r = ik(sh, { x: c.x + 1, y: c.y + 3 }, l.ua, l.fa, elbowBend);
+          const r2 = ik(sh, { x: c.x + 2, y: c.y + H * 0.22 }, l.ua, l.fa, elbowBend);
+          eR = r.j;
+          hR = r.e;
+          eL = r2.j;
+          hL = r2.e;
+        }
         gunHand = hR;
         gunDir = me.aimAmt > 0.2 ? { x: Math.cos(me.aim), y: Math.sin(me.aim) } : norm({ x: hR.x - eR.x, y: hR.y - eR.y });
       } else if (st === "sit") {
@@ -1190,7 +1658,27 @@ export default function StickRunner() {
     }
 
     /* ── drawing ─────────────────────────────────────────────────────────────── */
+    const SUIT = "#0b0b0c";
+    const ears = (p: Pose, r: number) => {
+      // two tall pointed ears on the cowl, along the head's own up direction
+      const u = norm({ x: p.head.x - p.sh.x, y: p.head.y - p.sh.y });
+      const ax = { x: -u.y, y: u.x };
+      const R = r * 1.12;
+      const h = r * 1.55 * me.suit;
+      ctx.beginPath();
+      for (const o of [-1, 1]) {
+        const base = (k: number): V => ({ x: p.head.x + ax.x * R * k * o + u.x * R * Math.sqrt(Math.max(0, 1 - k * k)), y: p.head.y + ax.y * R * k * o + u.y * R * Math.sqrt(Math.max(0, 1 - k * k)) });
+        const b1 = base(0.15);
+        const b2 = base(0.92);
+        const tip = { x: p.head.x + ax.x * R * 0.75 * o + u.x * (R + h), y: p.head.y + ax.y * R * 0.75 * o + u.y * (R + h) };
+        ctx.moveTo(b1.x, b1.y);
+        ctx.lineTo(tip.x, tip.y);
+        ctx.lineTo(b2.x, b2.y);
+        ctx.closePath();
+      }
+    };
     const draw = (p: Pose) => {
+      const armed = mode === "angry" && me.aimAmt > 0.02;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, vw, vh);
       const lw = Math.max(1.3, H * 0.075);
@@ -1229,6 +1717,42 @@ export default function StickRunner() {
         ctx.fill();
       }
 
+      // night suit: the cape goes behind everything
+      if (me.suit > 0.02) {
+        const k = me.suit;
+        const back = -me.f;
+        const blow = clamp((-me.vx * me.f) / (10 * H), -1, 0.2);
+        const len = H * 0.6 * k;
+        const wv = Math.sin(now * 5) * H * 0.035;
+        const wv2 = Math.sin(now * 5 + 1.3) * H * 0.05;
+        const ux = p.sh.x - p.hip.x;
+        const uy = p.sh.y - p.hip.y;
+        const ul = Math.hypot(ux, uy) || 1;
+        const dn = { x: -ux / ul, y: -uy / ul }; // down along the body
+        const at = (along: number, out: number): V => ({
+          x: p.sh.x + dn.x * along + back * out,
+          y: p.sh.y + dn.y * along + Math.max(0, -blow) * -along * 0.55,
+        });
+        const c1 = at(len * 0.5, H * 0.24 - blow * H * 0.3 + wv);
+        const tipB = at(len, H * 0.38 - blow * H * 0.5 + wv2);
+        const mid = at(len * 0.9, H * 0.2 - blow * H * 0.3);
+        const tipA = at(len * 0.98, H * 0.02 - blow * H * 0.12);
+        const cape = () => {
+          ctx.beginPath();
+          ctx.moveTo(p.sh.x + me.f * H * 0.03, p.sh.y - H * 0.02);
+          ctx.quadraticCurveTo(c1.x, c1.y, tipB.x, tipB.y);
+          ctx.quadraticCurveTo(mid.x, mid.y - H * 0.06, (tipA.x + tipB.x) / 2, (tipA.y + tipB.y) / 2 - H * 0.02);
+          ctx.quadraticCurveTo(mid.x, mid.y - H * 0.05, tipA.x, tipA.y);
+          ctx.closePath();
+        };
+        cape();
+        ctx.strokeStyle = HALO;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = SUIT;
+        ctx.fill();
+      }
+
       const limbs: [V, V, V][] = [
         [p.hip, p.kR, p.fR],
         [p.sh, p.eR, p.hR],
@@ -1256,30 +1780,73 @@ export default function StickRunner() {
       ctx.strokeStyle = HALO;
       ctx.lineWidth = lw + 2;
       path();
-      ctx.moveTo(gunHand.x, gunHand.y);
-      ctx.lineTo(gt.x, gt.y);
+      if (armed) {
+        ctx.moveTo(gunHand.x, gunHand.y);
+        ctx.lineTo(gt.x, gt.y);
+      }
       ctx.stroke();
+      if (me.suit > 0.02) {
+        ears(p, l.headR);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       ctx.fillStyle = HALO;
       ctx.beginPath();
       ctx.arc(p.head.x, p.head.y, l.headR + 1, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = INK;
+      ctx.strokeStyle = me.suit > 0.02 ? SUIT : INK;
       ctx.lineWidth = lw;
       path();
       ctx.stroke();
-      ctx.lineWidth = lw * 1.35;
+      if (armed) {
+        ctx.lineWidth = lw * 1.35;
+        ctx.beginPath();
+        ctx.moveTo(gunHand.x, gunHand.y);
+        ctx.lineTo(gt.x, gt.y);
+        ctx.stroke();
+      }
+      const suited = me.suit > 0.02;
+      ctx.fillStyle = suited ? SUIT : INK;
       ctx.beginPath();
-      ctx.moveTo(gunHand.x, gunHand.y);
-      ctx.lineTo(gt.x, gt.y);
-      ctx.stroke();
-      ctx.fillStyle = INK;
-      ctx.beginPath();
-      ctx.arc(p.head.x, p.head.y, l.headR, 0, Math.PI * 2);
+      ctx.arc(p.head.x, p.head.y, l.headR * (suited ? 1.12 : 1), 0, Math.PI * 2);
       ctx.fill();
+      if (suited) {
+        ears(p, l.headR);
+        ctx.fill();
+        // two pale slits for eyes
+        const hd = norm({ x: p.head.x - p.sh.x, y: p.head.y - p.sh.y });
+        const rx = { x: -hd.y, y: hd.x }; // across the face
+        ctx.strokeStyle = "#f3efe9";
+        ctx.lineWidth = Math.max(0.8, H * 0.035);
+        ctx.beginPath();
+        for (const o of [0.15, 0.75]) {
+          const cx = p.head.x + rx.x * me.f * l.headR * o;
+          const cy = p.head.y + rx.y * me.f * l.headR * o;
+          ctx.moveTo(cx - rx.x * l.headR * 0.18, cy - rx.y * l.headR * 0.18);
+          ctx.lineTo(cx + rx.x * l.headR * 0.18, cy + rx.y * l.headR * 0.18);
+        }
+        ctx.stroke();
+      }
+
+      // the stolen cursor
+      if (mode === "hostage" && !hostage.touch) {
+        ctx.save();
+        ctx.translate(p.hR.x - 2, p.hR.y - 5); // in his fist, however hard you pull
+        ctx.rotate(clamp(hostage.tx / H, -0.5, 0.5));
+        ctx.beginPath();
+        for (const [x, y] of [[0, 0], [0, 16], [3.8, 12.4], [6.6, 18.4], [9, 17.3], [6.3, 11.4], [11.4, 11.4]]) ctx.lineTo(x, y);
+        ctx.closePath();
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+        ctx.strokeStyle = "#111";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // angry mark
-      if (me.angry > 0 && me.state !== "down") {
+      if (me.angry > 0 && me.state !== "down" && !bubble.classList.contains("is-on")) {
         ctx.fillStyle = RED;
         ctx.font = `700 ${Math.max(9, H * 0.42)}px system-ui, sans-serif`;
         ctx.textAlign = "center";
@@ -1301,7 +1868,12 @@ export default function StickRunner() {
       // sparks
       for (const s of sparks) {
         const k = s.life / s.max;
-        if (s.ring) {
+        if (s.smoke) {
+          ctx.fillStyle = `rgba(30,29,32,${k * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, H * (0.1 + (1 - k) * 0.22), 0, Math.PI * 2);
+          ctx.fill();
+        } else if (s.ring) {
           ctx.fillStyle = `rgba(255,140,40,${k})`;
           ctx.beginPath();
           ctx.arc(s.x, s.y, Math.max(1.5, H * 0.09) * (1.4 - k * 0.4), 0, Math.PI * 2);
@@ -1323,6 +1895,23 @@ export default function StickRunner() {
       now = t / 1000;
       if (needRefresh || t - lastRefresh > 900) refresh();
       updateSegs();
+      if (me.born) {
+        holdTour = Math.max(0, holdTour - dtAll);
+        if (tourDone && !greeted && me.state === "stand") {
+          greeted = true;
+          say("Welcome back.", 2.2);
+        }
+        if (holdTour <= 0) tickTour(dtAll);
+        tickHostage(dtAll);
+        tickAngry(dtAll);
+      }
+      if (me.present >= 0) me.present += dtAll;
+      if (me.pointAt) lastPoint = me.pointAt;
+      const settled = me.state === "stand" || me.state === "land";
+      me.pointK = clamp(me.pointK + (me.pointAt && settled ? 5 : -6) * dtAll, 0, 1);
+      if (!(tourPhase === "talk" && mode === "tour" && TOUR[tourI].present)) me.bow = Math.max(0, me.bow - dtAll * 2.2);
+      const suitOn = mode === "hostage" || mode === "angry";
+      me.suit = clamp(me.suit + (suitOn ? 6 : -5) * dtAll, 0, 1);
       // fixed sub-steps keep landings exact at low frame rates
       let rem = dtAll;
       while (rem > 1e-4) {
@@ -1349,7 +1938,7 @@ export default function StickRunner() {
         const s = sparks[i];
         s.x += s.vx * dtAll;
         s.y += s.vy * dtAll;
-        s.vy += 400 * dtAll;
+        s.vy += (s.smoke ? -40 : 400) * dtAll;
         s.life -= dtAll;
         if (s.life <= 0) sparks.splice(i, 1);
       }
@@ -1381,6 +1970,7 @@ export default function StickRunner() {
         pose = n;
       } else pose = target;
       draw(pose);
+      tickBubble(pose);
     };
 
     resize();
@@ -1399,6 +1989,7 @@ export default function StickRunner() {
     window.addEventListener("pointerdown", onDown, { passive: true, capture: true });
     window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     window.addEventListener("hashchange", onHash);
+    window.addEventListener("keydown", onKey);
     document.documentElement.addEventListener("pointerleave", onLeave);
     document.addEventListener("visibilitychange", onVis);
     document.fonts?.ready.then(() => {
@@ -1419,17 +2010,48 @@ export default function StickRunner() {
       window.removeEventListener("pointerdown", onDown, { capture: true } as EventListenerOptions);
       window.removeEventListener("scroll", onScroll, { capture: true } as EventListenerOptions);
       window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("keydown", onKey);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
 
   return (
-    <canvas
-      ref={ref}
-      aria-hidden="true"
-      className="lns-stick"
-      style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 40, pointerEvents: "none" }}
-    />
+    <>
+      <style>{STICK_CSS}</style>
+      <canvas
+        ref={ref}
+        aria-hidden="true"
+        className="lns-stick"
+        style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: 40, pointerEvents: "none" }}
+      />
+      {/* the bottom edge of the screen, as something to stand on */}
+      <div ref={floorRef} aria-hidden="true" style={{ position: "fixed", left: 0, right: 0, bottom: 0, height: 3, pointerEvents: "none" }} />
+      {/* while he holds the cursor: hides the real one and stops stray clicks */}
+      <div ref={shieldRef} className="lns-sh" aria-hidden="true" />
+      <div ref={bubbleRef} className="lns-sb" role="status">
+        <span className="lns-sb__t" />
+        <span className="lns-sb__btns" />
+      </div>
+    </>
   );
 }
+
+const STICK_CSS = `
+.lns-sh{position:fixed;inset:0;z-index:55;display:none;cursor:none;touch-action:none}
+.lns-sb{position:fixed;left:0;top:0;z-index:56;max-width:min(250px,calc(100vw - 16px));width:max-content;padding:9px 13px 10px;border-radius:14px;
+  background:#292929;color:#f3efe9;font:600 14px/1.3 "LNS Numerals",Inter,system-ui,sans-serif;letter-spacing:.01em;
+  box-shadow:0 0 0 1.5px rgba(216,213,206,.85),0 10px 24px -10px rgba(0,0,0,.45);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .15s ease,visibility 0s .15s}
+.lns-sb.is-on{opacity:1;visibility:visible;transition:opacity .15s ease}
+.lns-sb::after{content:"";position:absolute;left:var(--tail,28px);bottom:-6px;width:12px;height:12px;margin-left:-6px;background:#292929;transform:rotate(45deg);border-radius:0 0 3px 0}
+.lns-sb[data-side="right"]::after{left:0;bottom:auto;top:var(--tail-y,50%);margin-top:-6px}
+.lns-sb[data-side="left"]::after{left:100%;bottom:auto;top:var(--tail-y,50%);margin-top:-6px}
+.lns-sb__t{display:inline-block;position:relative;z-index:1}
+.lns-sb__btns{position:relative;z-index:1}
+.lns-sb.is-on .lns-sb__b{pointer-events:auto}
+.lns-sb__b{display:inline-block;margin:5px 0 0;padding:3px 0;border:0;background:none;color:#ff6a47;font:600 12px/1.2 Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lns-sb__btns:not(:empty){display:block}
+.lns-sb__b:focus-visible{outline:2px solid #ff6a47;outline-offset:2px;border-radius:4px}
+@media (max-width:640px){.lns-sb{font-size:13px}.lns-sb__b{padding:6px 0;font-size:13px}}
+@media (prefers-reduced-motion:reduce){.lns-sb,.lns-sh{display:none!important}}
+`;
