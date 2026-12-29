@@ -11,6 +11,7 @@ const WORK_OF: Partial<Record<BuildKey, { kinds: string[]; title: string }>> = {
 };
 import ProcessBuild, { BuildKey, MARK_D, MARK_VB, NightShot, SKELETON } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
+import { warmImage, warmVideo } from "./warm";
 import { FILMS, Film, LoopVideo, VIDEO_CDN, openFilm } from "./Films";
 import BuildSplit from "./BuildSplit";
 
@@ -30,7 +31,7 @@ const SERVICES: {
   tagline: string;
   text: string;
   tags: string[];
-  build: BuildKey | null; // which build "Watch it get built" opens ("web" | "system" | "logo" | "flyer" | "video"); null = the link opens the contact overlay
+  build: BuildKey | null; // which build "Watch it get built" opens ("web" | "system" | "logo" | "flyer" | "motion" | "video"); null = the link opens the contact overlay
   image?: string; // optional photo/render URL, fills the panel. Empty = the drawn artwork below is used
   screen?: string; // optional screenshot of finished work, shown in a browser window at the top of the panel
   video?: string; // optional video of finished work (.mp4), fills the panel, plays muted on a loop
@@ -86,7 +87,7 @@ const SERVICES: {
     tagline: "Your brand, set in motion.",
     text: "Animated logos, ads, promos and social content, designed and animated from scratch. Got footage? I cut and edit video too.",
     tags: ["Logo animation", "Ads & promos", "Reels & TikTok", "Video editing"],
-    build: "video",
+    build: "motion",
     reel: "all", // every video in FILMS, one after another
     thumb: "/video/launch-poster.png", // the studio launch film
     thumbPos: "center 40%",
@@ -104,6 +105,12 @@ function Reel({ on, big = false, which }: { on: boolean; big?: boolean; which: "
   const FILMS = reelFilms(which);
   const [k, setK] = useState(0);
   const f = FILMS[k % FILMS.length];
+  const after = FILMS[(k + 1) % Math.max(1, FILMS.length)];
+  useEffect(() => {
+    if (!on || !after) return;
+    warmImage(after.poster); // the next film downloads while this one plays
+    warmVideo(after.preview || after.src);
+  }, [on, k]);
   if (!f) return null;
   const next = () => setK((n) => (n + 1) % FILMS.length);
   return (

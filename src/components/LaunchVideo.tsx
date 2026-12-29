@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { warmNow } from "./warm";
 import { createPortal } from "react-dom";
 import { openContactOverlay } from "./ContactOverlay";
 
@@ -13,12 +14,15 @@ import { openContactOverlay } from "./ContactOverlay";
 const CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@d33513e0854ba958404146dda435c82668b82a6c/public/video/";
 const WIDE = { src: CDN + "launch-16x9.mp4" };
 const TALL = { src: CDN + "launch-9x16.mp4" };
+/* the cut this screen will play: downloaded first, right after the loading screen (warm.ts) */
+export const launchCut = () => (innerHeight > innerWidth ? TALL : WIDE).src;
 
 export default function LaunchVideo({ onClose }: { onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const tall = typeof window !== "undefined" && innerHeight > innerWidth;
   const cut = tall ? TALL : WIDE;
+  const [src] = useState(() => warmNow(cut.src)); // the downloaded copy if it's ready, so it starts at once
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -51,7 +55,7 @@ export default function LaunchVideo({ onClose }: { onClose: () => void }) {
       <video
         ref={video}
         className="lns-lv__video"
-        src={cut.src}
+        src={src}
         playsInline
         controls
         preload="auto"

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { WarmVideo } from "./warm";
 import { createPortal } from "react-dom";
-import { CASES, CaseStudy, Pic, CSS as CASE_CSS } from "./WorkGrid";
+import { CASES, coverOf, CaseStudy, Pic, CSS as CASE_CSS } from "./WorkGrid";
 import useBackClose from "./useBackClose";
 
 /* Late Night Studio: "The work", the page-flip album at the end of the Work section.
@@ -319,9 +320,11 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
                   seen.current.has(i) && (
                     <img
                       className="lns-wb__img"
-                      src={pc.img}
+                      src={coverOf(pc.img)}
                       alt=""
-                      loading="lazy"
+                      onError={(e) => {
+                        if (!e.currentTarget.src.endsWith(pc.img!)) e.currentTarget.src = pc.img!; // no small copy: the big one
+                      }}
                       decoding="async"
                       draggable={false}
                       onLoad={(e) => {
@@ -334,7 +337,7 @@ export default function WorkAlbum({ kinds, title = TITLE, hint = HINT, counter =
                   <Pic c={pc} crop={[50, 30, 1]} way={0} />
                 )}
                 {pc.video && !pg.src && i === cur && !still && (
-                  <video className="lns-wb__vid" src={pc.video} poster={pc.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+                  <WarmVideo className="lns-wb__vid" src={pc.video} poster={pc.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
                 )}
                 <span className="lns-wb__shade" aria-hidden="true" />
               </button>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import ProcessBuild, { BuildKey } from "./ProcessBuild";
 import { CASES, CaseStudy, CSS as CASE_CSS } from "./WorkGrid";
+import { warmImage, warmVideo } from "./warm";
 import { FILMS, Film, LoopVideo, filmFor, openFilm } from "./Films";
 import useBackClose from "./useBackClose";
 
@@ -20,6 +21,7 @@ const SHOW: Record<BuildKey, { kinds: string[]; title: string }> = {
   system: { kinds: ["System", "Website"], title: "Systems I built." },
   logo: { kinds: ["Brand identity", "Packaging"], title: "Brands I made." },
   flyer: { kinds: ["Flyer"], title: "Flyers I made." },
+  motion: { kinds: [], title: "Motion I made." }, // plays FILMS too
   video: { kinds: [], title: "Films I made." }, // the video build shows FILMS
 };
 const MAX = 12; // most pieces in the strip
@@ -32,7 +34,7 @@ const PICK = "Pick a piece";
 type Item = { key: string; title: string; tag: string; src?: string; poster: string; tall: boolean; film?: Film; ci?: number };
 
 function itemsFor(k: BuildKey): Item[] {
-  if (k === "video")
+  if (k === "motion" || k === "video")
     return FILMS.map((f) => ({ key: f.src, title: f.title, tag: f.tag, src: f.preview || f.src, poster: f.poster, tall: !!f.tall, film: f, ci: f.caseTitle ? CASES.findIndex((c) => c.title === f.caseTitle) : undefined }));
   const kinds = SHOW[k].kinds;
   const list: Item[] = [];
@@ -67,6 +69,14 @@ export default function BuildSplit({ build, onCta, after }: { build: BuildKey; o
 
   const it = items[n % Math.max(1, items.length)];
   const next = () => setN((x) => (x + 1) % Math.max(1, items.length));
+
+  // the next piece downloads while this one is up
+  useEffect(() => {
+    const after = items[(n + 1) % Math.max(1, items.length)];
+    if (!after) return;
+    if (after.poster) warmImage(after.poster);
+    if (after.src) warmVideo(after.src);
+  }, [n, items]);
 
   // pictures hold for a while, then the next piece comes up (videos move on when they end)
   useEffect(() => {

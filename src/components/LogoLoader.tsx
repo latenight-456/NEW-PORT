@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { LOADER_MAX_MS, mediaIn, warmAll } from "./warm";
+import { CASES, coverOf } from "./WorkGrid";
 import { MARK_D, MARK_VB, SKELETON } from "./ProcessBuild";
 
 /* Late Night Studio: the site's loading screen. Your mark gets built, the same way the logo build does it:
@@ -15,7 +17,7 @@ const NAME = "Late night studio";
 const LINE = "Building the site";
 const COLOUR = "#ff3100"; // the mark's own colour
 const MIN_MS = 2200; // shortest time on screen, so the build can finish even on fast connections
-const MAX_MS = 6000; // longest wait for the page before it lifts anyway
+const MAX_MS = LOADER_MAX_MS; // longest wait (set in warm.ts) before it lifts anyway, even on a very slow connection
 const ONCE_PER_VISIT = false; // true = only the first load in a tab (refreshes skip it); Back to the top still replays it
 const REPLAY_MS = 2000; // how long the replay stays (the page is already loaded, so it only plays the build)
 /* =============================================================== */
@@ -80,7 +82,16 @@ export default function LogoLoader() {
     let fontsOk = replaying;
     (document.fonts?.ready || Promise.resolve()).then(() => (fontsOk = true));
 
-    // the counter follows real progress: time on screen, the page load and the fonts
+    // every picture on the page, the album covers and the videos in Selected work: all in before the screen lifts
+    let workOk = replaying;
+    let workPart = replaying ? 1 : 0;
+    if (!replaying) {
+      const sel = document.getElementById("selected-work"); // only on the home page
+      const covers = sel ? CASES.filter((c) => c.img && !c.art).map((c) => coverOf(c.img!)) : [];
+      warmAll([...mediaIn(document.body).pictures, ...(sel ? mediaIn(sel).videos : []), ...covers], (d, n) => (workPart = n ? d / n : 1)).then(() => (workOk = true));
+    }
+
+    // the counter follows real progress: time on screen, the page load, the fonts and the work
     let shown = 0;
     let raf = 0;
     let done = false;
@@ -96,8 +107,8 @@ export default function LogoLoader() {
         html.style.overflow = "hidden";
         jumpToTop();
       }
-      const ready = (loaded && fontsOk) || el > MAX_MS;
-      const target = ready ? Math.min(1, el / min) : Math.min(0.9, (el / min) * 0.9);
+      const ready = (loaded && fontsOk && workOk) || el > MAX_MS;
+      const target = ready ? Math.min(1, el / min) : Math.min(0.95, Math.min(el / min, 1) * 0.25 + workPart * 0.7);
       shown += (target - shown) * (ready ? 0.2 : 0.12);
       if (ready && el >= min && shown > 0.995) shown = 1;
       if (numRef.current) numRef.current.textContent = String(Math.round(shown * 100)).padStart(3, "0");

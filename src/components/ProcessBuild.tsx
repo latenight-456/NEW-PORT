@@ -142,11 +142,31 @@ const SYSTEM = {
     { title: "Live.", text: "The system runs the business, and the customer-facing site runs on it." },
   ],
 };
-const VIDEO = {
+/* the motion graphics build: a logo that just sits there gets storyboarded, keyframed, eased and played */
+const MOTION = {
   tab: "Motion",
-  intro: "From a still idea to something that moves.",
-  ask: "Hi! We need an ad for our launch night.",
-  reply: "Send the logo and any clips. Let's animate it.",
+  intro: "A logo learns to move.",
+  ask: "Hi! Our logo just sits there.",
+  reply: "Let's make it move.",
+  name: "latenight", // the word that lands beside the mark
+  frames: ["a dot drops in", "it bursts", "the name lands"],
+  layers: ["Dot", "Burst", "Mark", "Name"],
+  formats: [["16:9", "YouTube"], ["9:16", "Reels · TikTok"], ["1:1", "Feed"]],
+  steps: [
+    { title: "A conversation.", text: "Every piece starts with one question: what should people feel when it ends?" },
+    { title: "A storyboard.", text: "Three rough frames. If the idea works in pencil, it works in motion." },
+    { title: "The layers.", text: "The logo is taken apart, and every piece gets its own row on the timeline." },
+    { title: "The keyframes.", text: "Where each piece is, and when. The computer fills in the frames between." },
+    { title: "The easing.", text: "Same distance, same time. Bend the curve and it stops feeling like a machine." },
+    { title: "In motion.", text: "Your scroll is the playhead now. Go back and forth and watch it move." },
+    { title: "Delivered.", text: "Looping on every screen: wide, tall and square." },
+  ],
+};
+const VIDEO = {
+  tab: "Video",
+  intro: "From raw clips to a finished cut.",
+  ask: "Hi! We filmed our launch night on a phone.",
+  reply: "Send the clips. Let's cut it.",
   /* optional: your finished video (an .mp4 in your project, e.g. "/videos/launch.mp4"). It plays, muted, in the three
      exports at the end. Empty = the drawn night scene is used everywhere */
   clip: "",
@@ -155,12 +175,12 @@ const VIDEO = {
   palette: [["Shadow", "#1d3b57"], ["Skin", "#e3a37c"], ["Glow", "#ffc56b"]] as [string, string][],
   formats: [["16:9", "YouTube"], ["9:16", "Reels · TikTok"], ["1:1", "Feed"]],
   steps: [
-    { title: "A conversation.", text: "Every piece starts with one question: what should people feel when it ends?" },
-    { title: "The pieces.", text: "Logo, type, colours and any clips, gathered and logged. The moments worth keeping get starred." },
-    { title: "A timeline.", text: "Everything laid out in story order: the open, the build, the payoff." },
-    { title: "The motion.", text: "Keyframed to the beat. Every second has to earn its place." },
-    { title: "A look.", text: "One colour mood from the first frame to the last." },
-    { title: "Sound and titles.", text: "Music, levels and animated titles, timed to land on the cuts." },
+    { title: "A conversation.", text: "Every edit starts with one question: what should people feel when it ends?" },
+    { title: "The footage.", text: "Every clip watched and logged. The moments worth keeping get starred." },
+    { title: "A timeline.", text: "Clips dropped in story order: the open, the build, the payoff." },
+    { title: "The cut.", text: "Trimmed to the beat. Every second has to earn its place." },
+    { title: "A grade.", text: "Flat phone footage, coloured into one mood from shot to shot." },
+    { title: "Sound and titles.", text: "Music, levels and titles, timed to land on the cuts." },
     { title: "Delivered.", text: "Exported for every screen: wide, tall and square." },
   ],
 };
@@ -171,7 +191,7 @@ const W = 880; // stage design size (scaled to fit the screen)
 const H = 540;
 const N = 8; // steps per build (7 above + "Your turn.")
 
-type Key = "web" | "logo" | "flyer" | "system" | "video";
+type Key = "web" | "logo" | "flyer" | "system" | "motion" | "video";
 export type BuildKey = Key;
 type Pt = [number, number, number, number]; // [playhead (in steps), x, y, pressed]
 
@@ -192,6 +212,14 @@ const dv = (x: number, y: number) => ({ ["--vx" as any]: x, ["--vy" as any]: y }
 /* video timeline: [x, width, which bin thumbnail] for the five clips on V1 (the third gets cut at x 420) */
 const VD_CLIPS: [number, number, number][] = [[90, 130, 0], [220, 100, 2], [320, 160, 1], [480, 120, 5], [600, 110, 3]];
 const VD_THUMB = (i: number) => [56 + (i % 2) * 114 + 55, 76 + Math.floor(i / 2) * 90 + 31];
+
+/* motion build: what the pointer picks up in the layers panel and the row it lands on, and the keyframes [layer, time 0..1] */
+const MO_X = 160, MO_W = 660; // where time 0 sits on the timeline and how long it is
+const MO_ROW = (i: number) => 384 + i * 29;
+const MO_TILE = (i: number) => [112 + (i % 2) * 116, 124 + Math.floor(i / 2) * 104];
+const MO_SPAN: [number, number][] = [[0, 0.3], [0.24, 0.42], [0.38, 0.72], [0.68, 0.94]]; // when each layer is moving
+const MO_KEYS: [number, number][] = [[0, 0], [0, 0.18], [1, 0.24], [0, 0.3], [2, 0.38], [1, 0.42], [2, 0.6], [3, 0.68], [2, 0.72], [3, 0.94]];
+const MO_KQ = (i: number) => 3.1 + i * 0.08; // when keyframe i is clicked in
 
 /* ---------------- the pointer's routes ----------------
    Between two pressed points it moves in a straight line at constant speed (a drag, matched to what it draws);
@@ -305,6 +333,32 @@ const ROUTES: Record<Key, Pt[]> = {
     [6.6, 150, 292, 0], [6.62, 150, 292, 1], [6.66, 150, 292, 0], [6.9, 700, 420, 0], // tries the site
     ...END,
   ],
+  motion: [
+    ...START,
+    // three storyboard frames, each with its little drawing
+    ...[0, 1, 2].flatMap((i): Pt[] => {
+      const x = 40 + i * 280, a = 1.0 + i * 0.3;
+      return [[a, x, 170, 0], [a + 0.01, x, 170, 1], [a + 0.1, x + 240, 305, 1], [a + 0.11, x + 240, 305, 0], [a + 0.13, x + 90, 210, 0], [a + 0.14, x + 90, 210, 1], [a + 0.26, x + 150, 270, 1], [a + 0.27, x + 150, 270, 0]];
+    }),
+    [2.12, 340, 40, 0], [2.13, 340, 40, 1], [2.24, 820, 310, 1], [2.25, 820, 310, 0], // the artboard
+    [2.28, 40, 340, 0], [2.29, 40, 340, 1], [2.4, 840, 500, 1], [2.41, 840, 500, 0], // the timeline
+    // drags the four pieces down onto their rows
+    ...[0, 1, 2, 3].flatMap((i): Pt[] => {
+      const a = 2.45 + i * 0.13;
+      const [x, y] = MO_TILE(i);
+      return [[a, x, y, 0], [a + 0.01, x, y, 1], [a + 0.1, MO_X + MO_SPAN[i][0] * MO_W + 30, MO_ROW(i), 1], [a + 0.11, MO_X + MO_SPAN[i][0] * MO_W + 30, MO_ROW(i), 0]];
+    }),
+    // clicks the keyframes in, one by one
+    ...MO_KEYS.flatMap(([l, t], i): Pt[] => {
+      const a = MO_KQ(i), x = MO_X + t * MO_W, y = MO_ROW(l);
+      return [[a, x, y, 0], [a + 0.005, x, y, 1], [a + 0.025, x, y, 0]];
+    }),
+    [4.14, 142, 198, 0], [4.16, 142, 198, 1], [4.4, 218, 252, 1], [4.41, 218, 252, 0], // pulls the first handle of the curve down
+    [4.46, 210, 172, 0], [4.48, 210, 172, 1], [4.72, 134, 118, 1], [4.73, 134, 118, 0], // and the second one up
+    [4.95, MO_X, 356, 0], [5.05, MO_X, 356, 1], [5.9, MO_X + MO_W, 356, 1], [5.92, MO_X + MO_W, 356, 0], // drags the playhead: it plays
+    [6.05, 98, 361, 0], [6.07, 98, 361, 1], [6.1, 98, 361, 0], // export
+    [6.6, 700, 460, 0], ...END,
+  ],
   video: [
     ...START, [0.98, 40, 40, 0],
     [1.0, 40, 40, 1], [1.15, 300, 340, 1], [1.16, 300, 340, 0], // drags out the footage bin
@@ -333,17 +387,18 @@ const ROUTES: Record<Key, Pt[]> = {
   ],
 };
 /* while the colour rides on the pointer, which step shows the swatches, and which swatches */
-const CARRY: Record<Key, [number, number]> = { web: [4.1, 4.34], logo: [5.1, 5.34], flyer: [4.1, 4.34], system: [4.1, 4.34], video: [4.1, 4.34] };
-const COLOUR_STEP: Record<Key, number> = { web: 4, logo: 5, flyer: 4, system: 4, video: 4 };
+const CARRY: Record<Key, [number, number]> = { web: [4.1, 4.34], logo: [5.1, 5.34], flyer: [4.1, 4.34], system: [4.1, 4.34], motion: [99, 99], video: [4.1, 4.34] };
+const COLOUR_STEP: Record<Key, number> = { web: 4, logo: 5, flyer: 4, system: 4, motion: 99, video: 4 };
 const BASE_SWATCHES: [string, string][] = [["Ink", "#28272a"], ["Paper", "#cdc9c3"], ["Red", "#ed1d04"]];
 const SWATCHES: Record<Key, [string, string][]> = {
   web: [["Navy", "#0f1f4d"], ["Sky", "#dbe7f8"], ["Signal", "#3654d6"]],
   logo: [["Ink", "#28272a"], ["Paper", "#cdc9c3"], ["Flame", LOGO.colour]],
   flyer: FLYER.palette,
   system: BASE_SWATCHES,
+  motion: BASE_SWATCHES,
   video: VIDEO.palette,
 };
-const CARRY_COLOUR: Record<Key, string> = { web: "#3654d6", logo: LOGO.colour, flyer: FLYER.palette[1][1], system: "#ed1d04", video: VIDEO.palette[1][1] };
+const CARRY_COLOUR: Record<Key, string> = { web: "#3654d6", logo: LOGO.colour, flyer: FLYER.palette[1][1], system: "#ed1d04", motion: "#ed1d04", video: VIDEO.palette[1][1] };
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 function routeAt(R: Pt[], q: number) {
@@ -1087,6 +1142,185 @@ function SysSite() {
 }
 const SX_ROUTE = "M30 200C80 200 70 140 130 140S180 90 220 90S260 50 290 50";
 
+/* ---------------- motion graphics ---------------- */
+/* the animation itself. Everything in it is worked out from one number, --m (0 = first frame, 1 = last),
+   so the same drawing can be scrubbed by the scroll (the artboard) or play on its own (the exports). Drawn at 480x270. */
+function MotionArt({ w, h, zoom = 1, stack = false }: { w: number; h: number; zoom?: number; stack?: boolean }) {
+  return (
+    <div className={"mo-art" + (stack ? " is-stack" : "")} style={{ width: w, height: h }}>
+      <div className="mo-art__in" style={{ transform: `translate(-50%,-50%) scale(${zoom})` }}>
+        <i className="mo-ring" />
+        {Array.from({ length: 10 }, (_, i) => (
+          <i key={i} className="mo-ray" style={{ ["--r" as any]: `${i * 36}deg` } as React.CSSProperties} />
+        ))}
+        <svg className="mo-mark" viewBox={MARK_VB} aria-hidden="true">
+          {SKELETON.map(([d], i) => (
+            <path key={d} d={d} pathLength={1} style={{ ["--i" as any]: i } as React.CSSProperties} />
+          ))}
+        </svg>
+        <span className="mo-name">
+          {MOTION.name.split("").map((ch, i) => (
+            <span key={i} style={{ ["--i" as any]: i } as React.CSSProperties}>
+              {ch}
+            </span>
+          ))}
+          <b>.</b>
+        </span>
+        <i className="mo-dot" />
+      </div>
+    </div>
+  );
+}
+/* one layer on its own, for the layers panel */
+function MotionBit({ i }: { i: number }) {
+  if (i === 0) return <svg viewBox="0 0 100 70"><circle cx="50" cy="35" r="13" fill="#ff3100" /></svg>;
+  if (i === 1)
+    return (
+      <svg viewBox="0 0 100 70" fill="none" stroke="#cdc9c3" strokeWidth="3" strokeLinecap="round">
+        {Array.from({ length: 10 }, (_, k) => (
+          <path key={k} d="M50 21V11" transform={`rotate(${k * 36} 50 35)`} />
+        ))}
+      </svg>
+    );
+  if (i === 2) return <svg viewBox="0 0 100 70"><svg x="28" y="10" width="44" height="50" viewBox={MARK_VB}><path d={MARK_D} fill="#ff3100" /></svg></svg>;
+  return <b className="mo-bitname">{MOTION.name}</b>;
+}
+const MO_SKETCH = [
+  "M120 22V62M112 54L120 63L128 54M108 84a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M78 104H162",
+  "M106 68a14 14 0 1 0 28 0a14 14 0 1 0 -28 0M120 44V28M120 92V108M96 68H80M144 68H160M103 51L92 40M137 51L148 40M103 85L92 96M137 85L148 96",
+  "M62 38V98M78 54V84M42 84Q62 72 92 78M42 84Q58 84 62 98M78 54Q80 68 92 78M112 84V50M134 75a9 9 0 1 0 0 .1M134 65V84M146 84V66Q156 60 158 84M170 52V84M163 64H178M190 84V66Q200 60 202 84",
+];
+function MotionScene() {
+  const V = MOTION;
+  return (
+    <>
+      {/* 2. the storyboard, in pencil */}
+      <div className="mo-board">
+        {MO_SKETCH.map((d, i) => (
+          <div key={i} className="mo-sk" style={{ left: 40 + i * 280, top: 170 }}>
+            <svg viewBox="0 0 240 135" aria-hidden="true">
+              <path d={wob(2, 2, 236, 131, i + 3)} pathLength={1} style={sc(1.01 + i * 0.3, 0.09)} />
+              <path className="r" d={d} pathLength={1} style={sc(1.14 + i * 0.3, 0.12)} />
+            </svg>
+            <span className="mo-cap">
+              <T text={`${i + 1}. ${V.frames[i]}`} a={1.2 + i * 0.3} b={1.27 + i * 0.3} />
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mo-app">
+        {/* 3. the pieces */}
+        <div className="box mo-panel" style={{ left: 40, top: 40, width: 260, height: 270, ...sc(2.08, 0.1) }}>
+          <span className="t mo-p1">Layers</span>
+          <span className="t mo-p2">Easing</span>
+        </div>
+        <div className="mo-tiles">
+          {V.layers.map((n, i) => {
+            const [x, y] = MO_TILE(i);
+            const a = 2.46 + i * 0.13;
+            return (
+              <React.Fragment key={n}>
+                <div className="mo-tile" style={{ left: x - 52, top: y - 40, ...sc(2.14 + i * 0.03, 0.08) }}>
+                  <MotionBit i={i} />
+                  <small>{n}</small>
+                </div>
+                {/* the copy that rides down to the timeline with the pointer */}
+                <div
+                  className="mo-tile mo-fly"
+                  style={{ left: x - 52, top: y - 40, ["--dx" as any]: MO_X + MO_SPAN[i][0] * MO_W + 30 - x, ["--dy" as any]: MO_ROW(i) - y, ...sc(a, 0.09) } as React.CSSProperties}
+                >
+                  <MotionBit i={i} />
+                </div>
+              </React.Fragment>
+            );
+          })}
+        </div>
+
+        {/* the artboard: the finished logo sits still, then the keyframes bring it to life */}
+        <div className="box mo-mon" style={{ left: 330, top: 30, width: 500, height: 290, ...sc(2.13, 0.11) }} />
+        <div className="mo-comp">
+          <MotionArt w={480} h={270} />
+          {/* 5. the same move twice: even steps, then eased */}
+          <div className="mo-ease">
+            <small style={{ top: 40 }}>Linear</small>
+            <small style={{ top: 150 }}>Eased</small>
+            {Array.from({ length: 11 }, (_, i) => {
+              const t = i / 10;
+              const e = t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2;
+              return (
+                <React.Fragment key={i}>
+                  <i style={{ left: 50 + t * 380, top: 90 }} />
+                  <i className="is-e" style={{ left: 50 + t * 380, top: 200, ["--ex" as any]: (e - t) * 380 } as React.CSSProperties} />
+                </React.Fragment>
+              );
+            })}
+            <b style={{ top: 90 }} />
+            <b className="is-e" style={{ top: 200 }} />
+          </div>
+        </div>
+
+        {/* 5. the graph */}
+        <svg className="mo-graph" viewBox="0 0 880 540" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <path key={i} className="grid" d={`M${70 + i * 50} 85V285M70 ${85 + i * 50}H270`} />
+          ))}
+          <path className="flat" d="M70 285L270 85" />
+          {/* the curve is many short straight pieces between "linear" and "eased", so it bends as the handles move */}
+          {Array.from({ length: 24 }, (_, i) => {
+            const t = (i + 0.5) / 24;
+            const e = t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2;
+            return <circle key={i} className="c" cx={70 + t * 200} cy={285 - t * 200} r="3" style={{ ["--ey" as any]: (t - e) * 200, ["--h" as any]: t < 0.5 ? "var(--h1)" : "var(--h2)" } as React.CSSProperties} />;
+          })}
+          <circle className="end" cx="70" cy="285" r="5" />
+          <circle className="end" cx="270" cy="85" r="5" />
+          <circle className="hd hd1" cx="142" cy="198" r="7" />
+          <circle className="hd hd2" cx="210" cy="172" r="7" />
+        </svg>
+
+        {/* the timeline */}
+        <div className="box mo-tl" style={{ left: 40, top: 340, width: 800, height: 160, ...sc(2.29, 0.11) }} />
+        <div className="mo-tracks">
+          {Array.from({ length: 23 }, (_, i) => (
+            <i key={i} className={"mo-tick" + (i % 11 === 0 ? " is-s" : "")} style={{ left: MO_X + i * 30 }} />
+          ))}
+          {V.layers.map((n, i) => (
+            <React.Fragment key={n}>
+              <span className="mo-row" style={{ top: MO_ROW(i) - 5, ...sc(2.54 + i * 0.13, 0.02) }}>
+                {n}
+              </span>
+              <i className="mo-bar" style={{ left: MO_X + MO_SPAN[i][0] * MO_W, top: MO_ROW(i) - 9, width: (MO_SPAN[i][1] - MO_SPAN[i][0]) * MO_W, ...sc(2.55 + i * 0.13, 0.04) }} />
+            </React.Fragment>
+          ))}
+          {MO_KEYS.map(([l, t], i) => (
+            <i key={i} className="mo-key" style={{ left: MO_X + t * MO_W, top: MO_ROW(l), ...sc(MO_KQ(i) + 0.005, 0.02) }} />
+          ))}
+          <i className="mo-head" />
+        </div>
+        <span className="mo-export">Export</span>
+      </div>
+
+      {/* 7. delivered: these play on their own */}
+      {(
+        [
+          [60, 160, 380, 214, 0.79, false, dv(-120, 60)],
+          [470, 120, 160, 284, 0.62, true, dv(0, -80)],
+          [660, 162, 200, 200, 0.72, true, dv(120, 60)],
+        ] as [number, number, number, number, number, boolean, React.CSSProperties][]
+      ).map(([x, y, w, h, z, st, v], i) => (
+        <div key={i} className="vd-out mo-out" style={{ left: x, top: y, width: w, height: h, ...sc(6.34 + i * 0.06, 0.12), ...v }}>
+          <div className="vd-out__in">
+            <MotionArt w={w} h={h} zoom={z} stack={st} />
+          </div>
+          <span className="vd-fmt">
+            <b>{V.formats[i][0]}</b> {V.formats[i][1]}
+          </span>
+        </div>
+      ))}
+    </>
+  );
+}
+
 /* ---------------- video ---------------- */
 /* the footage: a city at night, drawn. crop picks which part of it a shot shows (x, y, zoom) */
 const CITY: [number, number, number][] = [
@@ -1282,10 +1516,11 @@ const SCENES: { key: Key; tab: string; intro: string; ask: string; reply: string
   { key: "system", ...SYSTEM },
   { key: "logo", ...LOGO },
   { key: "flyer", ...FLYER },
+  { key: "motion", ...MOTION },
   { key: "video", ...VIDEO },
 ];
 
-/* build: which build to play first. tabs: show the Website / System / Logo / Flyer / Video switcher.
+/* build: which build to play first. tabs: show the Website / System / Logo / Flyer / Motion / Video switcher.
    onCta: called before the contact overlay opens (the services panels use it to close the full-screen build). */
 export default function ProcessBuild({
   build = "web",
@@ -1565,6 +1800,7 @@ export default function ProcessBuild({
               {key === "logo" && <LogoScene />}
               {key === "flyer" && <FlyerScene />}
               {key === "system" && <SystemScene />}
+              {key === "motion" && <MotionScene />}
               {key === "video" && <VideoScene />}
               </ShotCtx.Provider>
               <span className="endcard" />
@@ -2364,6 +2600,95 @@ const CSS = `
 .sy-screen span{font:11px/1 var(--lns-body, system-ui, sans-serif);padding:8px 0;border-bottom:1px solid rgba(40,39,42,.12);white-space:nowrap}
 .sy-screen em{font:10px/1 var(--pb-mono);color:var(--site-muted);margin-right:4px}
 .sy-screen .is-new{color:var(--pb-red)}
+
+/* ================= MOTION ================= */
+/* --m is the animation's own clock. Registered as a number so the exports can run it with a plain CSS animation */
+@property --m{syntax:"<number>";inherits:true;initial-value:1}
+.is-motion .lns-pb__stage{
+  --h1:clamp(0, calc((var(--q) - 4.16) / .24), 1);
+  --h2:clamp(0, calc((var(--q) - 4.48) / .24), 1);
+  /* still logo → back to the first frame → blocked out key by key → (easing) → played by the scroll */
+  --mq:calc(1 - clamp(0, calc((var(--q) - 3.02) / .07), 1) + clamp(0, calc((var(--q) - 3.1) / .75), 1) - clamp(0, calc((var(--q) - 4.9) / .06), 1) + clamp(0, calc((var(--q) - 5.05) / .85), 1))}
+.mo-board{inset:0;--away:clamp(0, calc((var(--q) - 1.98) / .12), 1);opacity:calc(1 - var(--away));transform:translateY(calc(var(--away) * -40px))}
+.mo-sk{width:240px;height:135px}
+.mo-sk svg{inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--site-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mo-sk path{stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--k));opacity:min(1, calc(var(--k) * 20))}
+.mo-sk .r{stroke:var(--pb-red);stroke-width:3}
+.mo-cap{left:4px;top:148px;font:24px/1 var(--pb-hand);color:var(--site-ink);white-space:nowrap}
+
+.mo-app{inset:0;--lv:clamp(0, calc((var(--q) - 6.16) / .12), 1);opacity:calc(1 - var(--lv));transform:scale(calc(1 - .06 * var(--lv)));transform-origin:440px 270px}
+.mo-panel,.mo-tl{background:var(--site-paper);border-radius:10px}
+.mo-panel .t{position:absolute;left:18px;top:16px;font:600 13px/1 var(--lns-body, system-ui, sans-serif);--g:clamp(0, calc((var(--q) - 4) / .08), 1);opacity:calc(1 - var(--g))}
+.mo-panel .mo-p2{opacity:var(--g)}
+.mo-tiles{inset:0;opacity:calc(1 - clamp(0, calc((var(--q) - 3.98) / .08), 1))}
+.mo-tile{width:104px;height:80px;border-radius:8px;background:#141316;opacity:var(--k);transform:scale(calc(.85 + .15 * var(--k)))}
+.mo-tile > svg{left:0;top:4px;width:104px;height:72px}
+.mo-tile small{left:0!important;top:86px;position:absolute!important;font:10px/1 var(--pb-mono);color:var(--site-muted)}
+.mo-bitname{left:0;right:0;top:32px;text-align:center;font:800 17px/1 var(--lns-display, system-ui, sans-serif);color:#cdc9c3}
+.mo-fly{z-index:3;opacity:calc(min(1, var(--k) * 30) * (1 - clamp(0, calc((var(--k) - .9) * 10), 1)));
+  transform:translate(calc(var(--dx) * var(--k) * 1px), calc(var(--dy) * var(--k) * 1px)) scale(calc(1 - .5 * var(--k)))}
+.mo-mon{background:#0c0c0e;border-color:#0c0c0e;border-radius:10px}
+.mo-comp{left:340px;top:40px;width:480px;height:270px;border-radius:4px;overflow:hidden;--m:var(--mq);opacity:clamp(0, calc((var(--q) - 2.22) / .08), 1)}
+.mo-comp .mo-art{opacity:calc(1 - clamp(0, calc((var(--q) - 3.98) / .06), 1) + clamp(0, calc((var(--q) - 4.96) / .06), 1))}
+
+/* the drawing: each piece reads the clock */
+.mo-art{left:0;top:0;background:#141316;overflow:hidden}
+.mo-art__in{left:50%;top:50%;width:480px;height:270px;
+  --drop:clamp(0, calc(var(--m) / .18), 1);
+  --squash:calc(clamp(0, calc((var(--m) - .16) / .03), 1) - clamp(0, calc((var(--m) - .2) / .06), 1));
+  --burst:clamp(0, calc((var(--m) - .24) / .18), 1);
+  --out:calc(1 - (1 - var(--burst)) * (1 - var(--burst)) * (1 - var(--burst)));
+  --sl:clamp(0, calc((var(--m) - .6) / .12), 1);
+  --slide:calc(var(--sl) * var(--sl) * (3 - 2 * var(--sl)));
+  --mx:-118px;--my:0px}
+.is-stack .mo-art__in{--mx:0px;--my:-52px}
+.mo-dot{left:226px;top:121px;width:28px;height:28px;border-radius:50%;background:#ff3100;
+  opacity:calc(1 - clamp(0, calc((var(--m) - .26) / .03), 1));
+  transform:translateY(calc((var(--drop) * var(--drop) - 1) * 170px + var(--squash) * 7px)) scale(calc(1 + var(--squash) * .5 + clamp(0, calc((var(--m) - .23) / .06), 1) * .9), calc(1 - var(--squash) * .45 + clamp(0, calc((var(--m) - .23) / .06), 1) * .9))}
+.mo-ring{left:190px;top:85px;width:100px;height:100px;border-radius:50%;border:3px solid #ff3100;opacity:calc(min(1, var(--burst) * 20) * (1 - var(--burst)));transform:scale(calc(.2 + var(--out) * 1.9))}
+.mo-ray{left:238px;top:125px;width:4px;height:20px;border-radius:2px;background:#cdc9c3;opacity:calc(min(1, var(--burst) * 20) * (1 - var(--burst) * var(--burst)));
+  transform:rotate(var(--r)) translateY(calc(-24px - var(--out) * 76px)) scaleY(calc(1.4 - var(--burst)))}
+.mo-mark{left:165px;top:51px;width:150px;height:168px;fill:none;stroke:#ff3100;stroke-width:24.3;stroke-linecap:round;stroke-linejoin:round;
+  transform:translate(calc(var(--mx) * var(--slide)), calc(var(--my) * var(--slide))) scale(calc(1 - .3 * var(--slide)))}
+.mo-mark path{--p:clamp(0, calc((var(--m) - .38 - var(--i) * .03) / .12), 1);stroke-dasharray:1 2;stroke-dashoffset:calc(1 - var(--p));opacity:min(1, calc(var(--p) * 30))}
+.mo-name{left:186px;top:100px;height:70px;white-space:nowrap;overflow:hidden;padding:0 6px;font:800 56px/70px var(--lns-display, system-ui, sans-serif);letter-spacing:-.01em;color:#cdc9c3}
+.is-stack .mo-name{left:50%;top:176px;transform:translateX(-50%);font-size:46px}
+.lns-pb__stage .mo-name > *{position:relative;display:inline-block;--p:clamp(0, calc((var(--m) - .68 - var(--i, 9) * .02) / .08), 1);
+  --u:calc(1 - var(--p));transform:translateY(calc(var(--u) * var(--u) * 74px)) rotate(calc(var(--u) * 14deg))}
+.mo-name b{color:#ff3100}
+
+/* easing: ghosts of the same move, evenly spaced against eased */
+.mo-ease{inset:0;background:#141316;opacity:calc(clamp(0, calc((var(--q) - 3.98) / .06), 1) - clamp(0, calc((var(--q) - 4.92) / .06), 1))}
+.mo-ease small{left:40px;font:11px/1 var(--pb-mono);color:#cdc9c3}
+.mo-ease i{width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:1.5px solid rgba(205,201,195,.45)}
+.mo-ease i.is-e{border-color:#ff3100;transform:translateX(calc(var(--ex) * (var(--h1) + var(--h2)) * .5px))}
+.mo-ease b{left:50px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#cdc9c3;animation:lnsMoRun 1.5s linear infinite alternate paused}
+.mo-ease b.is-e{background:#ff3100;animation-timing-function:cubic-bezier(.85,0,.15,1);opacity:clamp(0, calc((var(--h2) - .6) * 5), 1)}
+.at4 .mo-ease b{animation-play-state:running}
+@keyframes lnsMoRun{0%,8%{transform:none}92%,100%{transform:translateX(380px)}}
+.mo-graph{inset:0;width:880px;height:540px;opacity:calc(clamp(0, calc((var(--q) - 4.02) / .06), 1))}
+.mo-graph .grid{fill:none;stroke:rgba(40,39,42,.14)}
+.mo-graph .flat{stroke:rgba(40,39,42,.35);stroke-dasharray:4 5}
+.mo-graph .c{fill:var(--pb-red);transform:translateY(calc(var(--ey) * var(--h) * 1px))}
+.mo-graph .end{fill:var(--site-ink)}
+.mo-graph .hd{fill:var(--site-paper);stroke:var(--site-ink);stroke-width:2}
+.mo-graph .hd1{transform:translate(calc(var(--h1) * 76px), calc(var(--h1) * 54px))}
+.mo-graph .hd2{transform:translate(calc(var(--h2) * -76px), calc(var(--h2) * -54px))}
+
+.mo-tracks{inset:0;opacity:clamp(0, calc((var(--q) - 2.36) / .06), 1)}
+.mo-tick{top:350px;width:1px;height:5px;background:rgba(40,39,42,.35)}
+.mo-tick.is-s{height:10px;background:var(--site-ink)}
+.mo-row{left:58px;font:11px/1 var(--pb-mono);color:var(--site-ink);opacity:var(--k)}
+.mo-bar{height:18px;border-radius:9px;background:rgba(40,39,42,.16);transform:scaleX(var(--k));transform-origin:0 50%}
+.mo-key{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:var(--pb-red);opacity:var(--k);transform:rotate(45deg) scale(calc(2 - var(--k)))}
+.mo-head{left:160px;top:348px;width:2px;height:148px;margin-left:-1px;background:var(--pb-red);opacity:clamp(0, calc((var(--q) - 3.02) / .05), 1);transform:translateX(calc(var(--mq) * 660px))}
+.mo-head::before{content:"";position:absolute;left:-5px;top:-2px;width:12px;height:10px;background:var(--pb-red);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
+.mo-export{left:56px;top:350px;width:80px;height:22px;border-radius:999px;border:1px solid rgba(40,39,42,.55);background:var(--site-paper);text-align:center;font:600 11px/20px var(--lns-body, system-ui, sans-serif);opacity:clamp(0, calc((var(--q) - 5.9) / .06), 1)}
+.ge6 .mo-export{background:var(--pb-red);border-color:var(--pb-red);color:#fff}
+.mo-out .mo-art{--m:1}
+.at6 .mo-out .mo-art{animation:lnsMoPlay 4.2s linear infinite}
+@keyframes lnsMoPlay{0%{--m:0}62%,100%{--m:1}}
+@media (prefers-reduced-motion:reduce){.at6 .mo-out .mo-art,.mo-ease b{animation:none}}
 
 /* ================= VIDEO ================= */
 .vd-app{inset:0;--lv:clamp(0, calc((var(--q) - 6.3) / .12), 1);opacity:calc(1 - var(--lv));transform:scale(calc(1 - .06 * var(--lv)));transform-origin:440px 270px}

@@ -14,6 +14,9 @@ import LightsOut from "./components/LightsOut";
 import EasterEggs from "./components/EasterEggs";
 import StickRunner from "./components/StickRunner";
 import { FilmHost } from "./components/Films";
+import { CASES } from "./components/WorkGrid";
+import { launchCut } from "./components/LaunchVideo";
+import { mediaIn, warmLater } from "./components/warm";
 import { BLACKBURN_WOFF2 } from "./fonts";
 
 // the About page is its own page: its code only downloads when someone opens it, so the home page starts faster
@@ -45,6 +48,18 @@ export default function App() {
       return nextTheme;
     });
   };
+
+  // once the loading screen lifts, the other videos on the page and in the album download in page order (warm.ts); on computers the
+  // launch film too, so the hero's play button starts at once
+  useEffect(() => {
+    const go = () => {
+      const big = matchMedia("(min-width: 900px) and (pointer: fine)").matches;
+      warmLater([...mediaIn(document.body).videos, ...CASES.flatMap((c) => c.video || []), ...(big ? [launchCut()] : [])]);
+      import("./components/AboutPage").catch(() => {});
+    };
+    addEventListener("lns:loaded", go, { once: true });
+    return () => removeEventListener("lns:loaded", go);
+  }, []);
 
   // Ensure Blackburn font is loaded on both Home and direct #/contact visits
   useEffect(() => {

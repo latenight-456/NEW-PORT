@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { WarmVideo } from "./warm";
 import { filmFor, openFilm } from "./Films";
 import { BuildKey, MARK_D, MARK_VB } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
@@ -40,6 +41,10 @@ export type Case = {
 // Case study loops are served from jsDelivr: phones (iPhones above all) only play video from a host that answers byte-range
 // requests, and the AI Studio host does not. @main is safe because a loop's file name is never reused: give a new loop a new name.
 const VIDEO_CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/public/video/";
+/* the album shows a small copy of each cover (900px wide, webp, in public/images/covers, same file name), so all of
+   them can be in before the loading screen lifts. No small copy for a new project? The album shows the big picture. */
+export const coverOf = (img: string) => img.replace(/^\/images\/(?:.*\/)?([^/]+)\.\w+$/, "/images/covers/$1.webp");
+
 export const CASES: Case[] = [
   {
     title: "Benansah Financial Solutions",
@@ -1898,7 +1903,7 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
         </p>
         <div ref={hero} className={"lns-wg__hero" + (nat ? " is-whole" : "")} style={{ aspectRatio: String(aspect), ...(nat ? { width: `min(100%, calc(68vh * ${aspect.toFixed(3)}))` } : null) }}>
           {c.video && !reduce ? (
-            <video src={c.video} poster={c.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+            <WarmVideo src={c.video} poster={c.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
           ) : (
             <Pic c={c} crop={portrait ? [50, 35, 1] : [50, 20, 1]} way={0} eager />
           )}
@@ -1953,7 +1958,7 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
         {c.gallery.length > 0 && (
           <div className="lns-wg__gal">
             {c.gallery.map((src) => (
-              <img key={src} src={src} alt="" loading="lazy" />
+              <img key={src} src={src} alt="" />
             ))}
           </div>
         )}

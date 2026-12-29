@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useBackClose from "./useBackClose";
+import { WarmVideo, useWarm } from "./warm";
 
 /* Late Night Studio: finished videos, and the player that shows them with sound.
    FILMS is the one list of videos the studio has made. The Motion graphics panel, the motion build's
@@ -242,6 +243,8 @@ export function openFilm(film: Film) {
 export function LoopVideo({ src, poster, className, style, loop = true, active = true, onEnded }: { src: string; poster?: string; className?: string; style?: React.CSSProperties; loop?: boolean; active?: boolean; onEnded?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [near, setNear] = useState(false);
+  const warm = useWarm(src); // the copy downloaded behind the loading screen (warm.ts), once it is ready
+  const [use, setUse] = useState<string | undefined>(); // fixed once it starts, so a finished download never restarts it
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const v = ref.current;
@@ -256,6 +259,7 @@ export function LoopVideo({ src, poster, className, style, loop = true, active =
     if (!v) return;
     if (seen && active) {
       setNear(true);
+      setUse((u) => u || warm);
       v.play().catch(() => {});
     } else v.pause();
   }, [seen, active, src, near]);
@@ -264,7 +268,8 @@ export function LoopVideo({ src, poster, className, style, loop = true, active =
       ref={ref}
       className={className}
       style={style}
-      src={near ? src : undefined}
+      src={near ? use || warm : undefined}
+      data-src={src}
       poster={poster}
       muted
       loop={loop}
@@ -315,7 +320,7 @@ export function FilmHost() {
       </button>
       <figure className={"lns-film__box" + (tall ? " is-tall" : "")}>
         {/* the click that opened this counts as permission to play with sound */}
-        <video key={src} src={src} poster={film.poster} controls autoPlay playsInline preload="auto" />
+        <WarmVideo key={src} src={src} poster={film.poster} controls autoPlay playsInline preload="auto" />
         <figcaption>
           <b>{film.title}</b>
           <span>{film.tag}</span>
