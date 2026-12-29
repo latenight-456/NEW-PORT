@@ -41,9 +41,9 @@ export type Case = {
 // Case study loops are served from jsDelivr: phones (iPhones above all) only play video from a host that answers byte-range
 // requests, and the AI Studio host does not. @main is safe because a loop's file name is never reused: give a new loop a new name.
 const VIDEO_CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/public/video/";
-/* the album shows a small copy of each cover (900px wide, webp, in public/images/covers, same file name), so all of
+/* the album shows a small copy of each cover (900px wide, jpg (the published site does not serve .webp), in public/images/covers, same file name), so all of
    them can be in before the loading screen lifts. No small copy for a new project? The album shows the big picture. */
-export const coverOf = (img: string) => img.replace(/^\/images\/(?:.*\/)?([^/]+)\.\w+$/, "/images/covers/$1.webp");
+export const coverOf = (img: string) => img.replace(/^\/images\/(?:.*\/)?([^/]+)\.\w+$/, "/images/covers/$1.jpg");
 
 export const CASES: Case[] = [
   {
