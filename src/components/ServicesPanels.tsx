@@ -12,7 +12,7 @@ const WORK_OF: Partial<Record<BuildKey, { kinds: string[]; title: string }>> = {
 import ProcessBuild, { BuildKey, MARK_D, MARK_VB, NightShot, SKELETON } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
 import { warmImage, warmVideo } from "./warm";
-import { FILMS, Film, LoopVideo, VIDEO_CDN, openFilm } from "./Films";
+import { FILMS, Film, LoopVideo, VIDEOS, openFilm } from "./Films";
 import BuildSplit from "./BuildSplit";
 
 /* Late Night Studio: Services as expanding panels.
@@ -47,7 +47,7 @@ const SERVICES: {
     tags: ["Business sites", "E-commerce", "Landing pages"],
     build: "web",
     screen: "/images/website-benansah-v2.png", // Benansah Financial Solutions
-    loop: VIDEO_CDN + "benansah-loop-lite.mp4",
+    loop: VIDEOS + "benansah-loop-lite.mp4",
     thumb: "/images/website-benansah-v2.png",
     thumbPos: "left top",
   },
@@ -58,7 +58,7 @@ const SERVICES: {
     tags: ["Dashboards", "Bookings & inventory", "Automations"],
     build: "system",
     screen: "/images/system-merchsales-v3.png", // MerchSales performance dashboard (blurred names and figures: never use the raw shots)
-    loop: VIDEO_CDN + "merchsales-loop.mp4",
+    loop: VIDEOS + "merchsales-loop.mp4",
     thumb: "/images/system-merchsales-v3.png",
     thumbPos: "left top",
   },

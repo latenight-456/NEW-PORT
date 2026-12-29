@@ -1,6 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { WarmVideo } from "./warm";
-import { filmFor, openFilm } from "./Films";
+import { LoopVideo, filmFor, openFilm } from "./Films";
 import { BuildKey, MARK_D, MARK_VB } from "./ProcessBuild";
 import { openContactOverlay } from "./ContactOverlay";
 import useBackClose from "./useBackClose";
@@ -29,7 +28,7 @@ export type Case = {
   client: string;
   role: string;
   img?: string;
-  video?: string; // optional short silent loop: plays in the case study instead of img, with img as its poster. Use VIDEO_CDN + a file in public/video (see LaunchVideo for why)
+  video?: string; // optional short silent loop: plays in the case study instead of img, with img as its poster. Use LOOPS + a file in public/video (see LaunchVideo for why)
   tall?: boolean; // the picture is a portrait flyer: gives it the taller frame flyers get, whatever the kind
   art?: "logo";
   brief: string;
@@ -38,9 +37,8 @@ export type Case = {
   url: string;
   gallery: string[]; // extra pictures for the case study (public/images/...)
 };
-// Case study loops are served from jsDelivr: phones (iPhones above all) only play video from a host that answers byte-range
-// requests, and the AI Studio host does not. @main is safe because a loop's file name is never reused: give a new loop a new name.
-const VIDEO_CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/public/video/";
+// Case study loops, served by this site (see Films.tsx and warm.ts)
+const LOOPS = "/video/";
 /* the album shows a small copy of each cover (900px wide, jpg (the published site does not serve .webp), in public/images/covers, same file name), so all of
    them can be in before the loading screen lifts. No small copy for a new project? The album shows the big picture. */
 export const coverOf = (img: string) => img.replace(/^\/images\/(?:.*\/)?([^/]+)\.\w+$/, "/images/covers/$1.jpg");
@@ -54,7 +52,7 @@ export const CASES: Case[] = [
     client: "Benansah Financial Solutions",
     role: "Design and build", // TODO: check
     img: "/images/website-benansah-v2.png",
-    video: VIDEO_CDN + "benansah-loop-lite.mp4",
+    video: LOOPS + "benansah-loop-lite.mp4",
     brief: "Loans for Ghanaian businesses: a site that explains the offer fast and gets people to apply or call.", // TODO: your words
     did: ["Homepage and loan pages", "Apply-for-loan flow", "Click-to-call and Mobile Money messaging"], // TODO: check
     result: "",
@@ -72,7 +70,7 @@ export const CASES: Case[] = [
     client: "", // TODO
     role: "Design and build",
     img: "/images/system-merchsales-v3.png",
-    video: VIDEO_CDN + "merchsales-loop.mp4",
+    video: LOOPS + "merchsales-loop.mp4",
     brief: "A team and sales dashboard for a merchandising business: modern trade, mall and market promoters in one place.", // TODO: your words
     did: ["Team management screens", "Promoter and member counts per team", "Sync and export"], // TODO: check
     result: "",
@@ -87,7 +85,7 @@ export const CASES: Case[] = [
     client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-aduane.jpg",
-    video: VIDEO_CDN + "aduane-loop-lite.mp4",
+    video: LOOPS + "aduane-loop-lite.mp4",
     brief: "A concept for an Osu chop bar serving Ghanaian classics in clay asanka bowls. The goal: make the food look as good as it tastes and get people ordering ahead for pickup.",
     did: ["Hover-to-reveal EAT. DRINK. CHILL. hero", "3D asanka platter you can spin and inspect", "Menu with filters and a pickup bag"],
     result: "",
@@ -102,7 +100,7 @@ export const CASES: Case[] = [
     client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-bluewave.jpg",
-    video: VIDEO_CDN + "bluewave-loop-lite.mp4",
+    video: LOOPS + "bluewave-loop-lite.mp4",
     brief: "A concept launch site for a co-working space opening its 2026 cohort. Live cursors sell the community feel, and the page ends in a membership application.",
     did: ["Multiplayer-cursor hero", "Membership tiers and features", "Apply-for-a-seat form"],
     result: "",
@@ -117,7 +115,7 @@ export const CASES: Case[] = [
     client: "Concept (self-initiated)",
     role: "Design and build",
     img: "/images/website-atelierplan.jpg",
-    video: VIDEO_CDN + "atelierplan-loop-lite.mp4",
+    video: LOOPS + "atelierplan-loop-lite.mp4",
     brief: "A concept product: upload floor plans and blueprints, get a 3D space you can rotate, cut open and furnish, with an AI copilot that suggests layout changes.",
     did: ["Scroll-driven 3D house landing page", "Floor plan import and 3D studio", "Furniture library and AI layout copilot"],
     result: "",
@@ -146,7 +144,7 @@ export const CASES: Case[] = [
     client: "", // TODO: "Elique Advertising Ltd", or "Concept (self-initiated)"
     role: "Design and build",
     img: "/images/website-elique.jpg",
-    video: VIDEO_CDN + "elique-loop-lite.mp4",
+    video: LOOPS + "elique-loop-lite.mp4",
     brief: "An outdoor advertising company with billboards across Accra: a site that shows off its prime locations and gets brands to book a board.", // TODO: your words
     did: ["Full-bleed OWN THE SKYLINE hero", "Billboard inventory by location", "Book-a-board flow"],
     result: "",
@@ -161,7 +159,7 @@ export const CASES: Case[] = [
     client: "", // TODO: client name, or "Concept (self-initiated)"
     role: "Design and build",
     img: "/images/website-citecheck.jpg",
-    video: VIDEO_CDN + "citecheck-loop-lite.mp4",
+    video: LOOPS + "citecheck-loop-lite.mp4",
     brief: "A service that gets brands recommended by ChatGPT, Perplexity and Gemini: a loud, poster-style site that explains AI search and books a free check.", // TODO: your words
     did: ["Poster-type hero and stats", "Three-step how-it-works", "Free-check and email sign-up"],
     result: "",
@@ -176,7 +174,7 @@ export const CASES: Case[] = [
     client: "", // TODO: client name, or leave blank
     role: "Design and build",
     img: "/images/website-unflatten.jpg",
-    video: VIDEO_CDN + "unflatten-loop-lite.mp4",
+    video: LOOPS + "unflatten-loop-lite.mp4",
     brief: "A tool that breaks a flat image back into editable prompt layers, so designers can rebuild and remix it.", // TODO: your words
     did: ["Sky-blue hero with layer cards", "Upload-your-image flow", "How-it-works and feature sections"],
     result: "",
@@ -1923,7 +1921,7 @@ export function CaseStudy({ i, from, onClose, onNext, onCta }: { i: number; from
         </p>
         <div ref={hero} className={"lns-wg__hero" + (nat ? " is-whole" : "")} style={{ aspectRatio: String(aspect), ...(nat ? { width: `min(100%, calc(68vh * ${aspect.toFixed(3)}))` } : null) }}>
           {c.video && !reduce ? (
-            <WarmVideo src={c.video} poster={c.img} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+            <LoopVideo key={c.video} src={c.video} poster={c.img} />
           ) : (
             <Pic c={c} crop={portrait ? [50, 35, 1] : [50, 20, 1]} way={0} eager />
           )}

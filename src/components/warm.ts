@@ -1,4 +1,4 @@
-import React, { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 /* Late Night Studio: gets the work ready before anyone scrolls to it.
    1. The loading screen (LogoLoader.tsx) waits for every picture on the home page, every album cover and the videos in
@@ -7,11 +7,15 @@ import React, { useState, useSyncExternalStore } from "react";
    3. Panels that play one film after another fetch the next film while the current one plays (warmVideo).
    Pictures inside a project and full films download when they are opened: all of them together are over 100 MB, which
    would keep phones on the loading screen for minutes and eat visitors' data.
-   Videos are kept whole in memory (blob URLs), so players that use them start at once and never buffer. */
+   Videos come from this site itself (public/video). They are downloaded whole and kept in memory (blob URLs), so they
+   start at once and never buffer, and it doesn't matter that this host can't send videos in parts (iPhones need that).
+   If a download fails it is tried again, then fetched from jsDelivr (a mirror of the GitHub repo). jsDelivr is only the
+   backup: it answers "too many requests" when a page asks for several videos at once. */
 
 /* ===================== CONFIG: edit these ===================== */
 export const LOADER_MAX_MS = 20000; // the loading screen never stays longer than this, even on a very slow connection
 const VIDEO_LANES = 2; // videos downloading at once in the background
+const MIRROR = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/public"; // the backup host
 /* =============================================================== */
 
 const isVideo = (u: string) => /\.(mp4|webm|mov)(\?|#|$)/i.test(u);
@@ -22,35 +26,57 @@ const jobs = new Map<string, Promise<void>>();
 const subs = new Set<() => void>();
 const notify = () => subs.forEach((f) => f());
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const grab = async (u: string) => {
+  const r = await fetch(u);
+  // a missing file can come back as the site's own page, so check that it really is a video
+  if (!r.ok || !/^video|octet-stream/.test(r.headers.get("content-type") || "")) throw new Error(u + " " + r.status);
+  return r.blob();
+};
 export function warmVideo(url: string): Promise<void> {
   if (!url || blobs.has(url)) return Promise.resolve();
   let job = jobs.get(url);
   if (!job) {
-    job = fetch(url, { mode: "cors" })
-      .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+    job = grab(url)
+      .catch(() => wait(1200).then(() => grab(url)))
+      .catch(() => grab(MIRROR + url))
       .then((b) => {
         blobs.set(url, URL.createObjectURL(b));
         notify();
       })
-      .catch(() => {}); // if it fails, the player just streams it from the web like before
+      .catch(() => {
+        jobs.delete(url); // the next time it's on screen it is tried again
+      });
     jobs.set(url, job);
   }
   return job;
 }
 
-/* the in-memory copy if it is ready now, otherwise the web address (not a hook) */
-export const warmNow = (url: string) => blobs.get(url) || url;
-
-/* the in-memory copy if it is ready, otherwise the web address */
-export function useWarm(url?: string): string | undefined {
+/* the in-memory copy, or undefined while it is still downloading */
+export function useWarm(url: string): string | undefined {
   return useSyncExternalStore(
     (f) => {
       subs.add(f);
       return () => subs.delete(f);
     },
-    () => (url ? blobs.get(url) || url : url),
-    () => url
+    () => blobs.get(url),
+    () => undefined
   );
+}
+
+/* for the players with sound: the in-memory copy if it's ready, otherwise it streams so nobody waits for the whole file.
+   Safari only streams from a host that can send a video in parts, so it starts with the mirror. If one address fails the
+   other is tried, then the whole file is downloaded. */
+export function usePlayer(url: string) {
+  const safari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) || /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const [step, setStep] = useState(0);
+  const [ready] = useState(() => blobs.get(url)); // fixed when it opens, so a finished download never restarts it
+  const warm = useWarm(url);
+  useEffect(() => {
+    if (step >= 2) warmVideo(url);
+  }, [step, url]);
+  const order = safari ? [MIRROR + url, url] : [url, MIRROR + url];
+  return { src: ready || order[step] || warm, onError: () => setStep((s) => Math.min(2, s + 1)) };
 }
 
 /* ---------- pictures: downloaded and decoded, so <img> tags show them with no wait ---------- */
@@ -108,12 +134,4 @@ export function warmLater(urls: string[]) {
     for (let u = q.shift(); u; u = q.shift()) await warmVideo(u);
   };
   for (let i = 0; i < VIDEO_LANES; i++) lane();
-}
-
-/* a <video> that plays the in-memory copy if it is ready when it appears (otherwise it streams, and is not restarted) */
-export function WarmVideo({ src, ...rest }: React.VideoHTMLAttributes<HTMLVideoElement> & { src: string }) {
-  const live = useWarm(src);
-  const [pick, setPick] = useState({ src, use: live });
-  if (pick.src !== src) setPick({ src, use: live });
-  return React.createElement("video", { ...rest, src: pick.src === src ? pick.use : live, "data-src": src });
 }
