@@ -15,15 +15,13 @@ import { WarmVideo, useWarm } from "./warm";
 // served from jsDelivr: phones (iPhones above all) only play video from a host that answers byte-range requests.
 // @main is safe because a file name is never reused: a new or changed video gets a new name.
 export const VIDEO_CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@main/public/video/";
-// the launch film is pinned to a commit (see LaunchVideo.tsx)
-const LAUNCH_CDN = "https://cdn.jsdelivr.net/gh/latenight-456/NEW-PORT@d33513e0854ba958404146dda435c82668b82a6c/public/video/";
 
 export type Film = {
   title: string;
   tag: string; // one short line under the title: what it is and when
   src: string; // the video with sound
   tallSrc?: string; // optional 9:16 cut for phones held upright
-  preview?: string; // optional short silent loop for panels (defaults to src, muted)
+  preview?: string; // small silent copy (name-p.mp4: 640px, 24fps, no sound) that panels play muted; defaults to src
   poster: string; // a still, in public/images or public/video
   tall?: boolean; // the video is upright (9:16)
   caseTitle?: string; // its project in CASES (WorkGrid.tsx), for "Open the project"
@@ -35,15 +33,16 @@ export const FILMS: Film[] = [
   {
     title: "Latenight Studio launch film",
     tag: "Launch film · 2026",
-    src: LAUNCH_CDN + "launch-16x9.mp4",
-    tallSrc: LAUNCH_CDN + "launch-9x16.mp4",
-    preview: VIDEO_CDN + "launch-preview.mp4",
+    src: VIDEO_CDN + "launch-16x9-lite.mp4",
+    tallSrc: VIDEO_CDN + "launch-9x16-lite.mp4",
+    preview: VIDEO_CDN + "launch-preview-p.mp4",
     poster: "/video/launch-poster.png",
   },
   {
     title: "Benansah Loan Manager film",
     tag: "Client film · 2026",
     src: VIDEO_CDN + "benansah-film-16x9.mp4",
+    preview: VIDEO_CDN + "benansah-film-16x9-p.mp4",
     poster: "/images/film-benansah-film.jpg",
     caseTitle: "Benansah Financial Solutions",
   },
@@ -51,6 +50,7 @@ export const FILMS: Film[] = [
     title: "Benansah: Need a loan?",
     tag: "Client ad · 2026",
     src: VIDEO_CDN + "benansah-ad-16x9.mp4",
+    preview: VIDEO_CDN + "benansah-ad-16x9-p.mp4",
     tallSrc: VIDEO_CDN + "benansah-ad-9x16.mp4",
     poster: "/images/film-benansah-ad.jpg",
     caseTitle: "Benansah Financial Solutions",
@@ -59,6 +59,7 @@ export const FILMS: Film[] = [
     title: "Nexus: All your money, connected",
     tag: "Concept film · 2026",
     src: VIDEO_CDN + "nexus-film-16x9.mp4",
+    preview: VIDEO_CDN + "nexus-film-16x9-p.mp4",
     tallSrc: VIDEO_CDN + "nexus-film-9x16.mp4",
     poster: "/images/film-nexus.jpg",
     caseTitle: "21 day design challenge",
@@ -67,6 +68,7 @@ export const FILMS: Film[] = [
     title: "Latenight Studio intro",
     tag: "Studio intro · 2026",
     src: VIDEO_CDN + "latenight-intro-16x9.mp4",
+    preview: VIDEO_CDN + "latenight-intro-16x9-p.mp4",
     tallSrc: VIDEO_CDN + "latenight-intro-9x16.mp4",
     poster: "/images/film-latenight-intro.jpg",
   },
@@ -74,6 +76,7 @@ export const FILMS: Film[] = [
     title: "Your website has 3 seconds",
     tag: "Studio ad · 2026",
     src: VIDEO_CDN + "ad-website-3-seconds.mp4",
+    preview: VIDEO_CDN + "ad-website-3-seconds-p.mp4",
     poster: "/images/film-ad-website-3-seconds.jpg",
     tall: true,
   },
@@ -81,6 +84,7 @@ export const FILMS: Film[] = [
     title: "Redesigning a chop bar website",
     tag: "Studio ad · 2026",
     src: VIDEO_CDN + "ad-chop-bar-redesign.mp4",
+    preview: VIDEO_CDN + "ad-chop-bar-redesign-p.mp4",
     poster: "/images/film-ad-chop-bar-redesign.jpg",
     tall: true,
   },
@@ -88,6 +92,7 @@ export const FILMS: Film[] = [
     title: "Get found online in 4 steps",
     tag: "Studio ad · 2026",
     src: VIDEO_CDN + "ad-get-found-online.mp4",
+    preview: VIDEO_CDN + "ad-get-found-online-p.mp4",
     poster: "/images/film-ad-get-found-online.jpg",
     tall: true,
   },
@@ -95,6 +100,7 @@ export const FILMS: Film[] = [
     title: "A logo is not a brand",
     tag: "Studio ad · 2026",
     src: VIDEO_CDN + "ad-logo-not-a-brand.mp4",
+    preview: VIDEO_CDN + "ad-logo-not-a-brand-p.mp4",
     poster: "/images/film-ad-logo-not-a-brand.jpg",
     tall: true,
   },
@@ -102,6 +108,7 @@ export const FILMS: Film[] = [
     title: "Need a website or a flyer?",
     tag: "Studio ad · 2026",
     src: VIDEO_CDN + "ad-website-or-flyer.mp4",
+    preview: VIDEO_CDN + "ad-website-or-flyer-p.mp4",
     poster: "/images/film-ad-website-or-flyer.jpg",
     tall: true,
   },
@@ -109,6 +116,7 @@ export const FILMS: Film[] = [
     title: "Who's up late? Episode 01",
     tag: "Social video · 2026",
     src: VIDEO_CDN + "whos-up-late-01.mp4",
+    preview: VIDEO_CDN + "whos-up-late-01-p.mp4",
     poster: "/images/film-whos-up-late-01.jpg",
     tall: true,
   },
@@ -116,6 +124,7 @@ export const FILMS: Film[] = [
     title: "Jelly fight",
     tag: "Animation · 2026",
     src: VIDEO_CDN + "jelly-fight.mp4",
+    preview: VIDEO_CDN + "jelly-fight-p.mp4",
     poster: "/images/film-jelly-fight.jpg",
     tall: true,
   },
@@ -123,6 +132,7 @@ export const FILMS: Film[] = [
     title: "Queenstar Special logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-queenstar.mp4",
+    preview: VIDEO_CDN + "reel-queenstar-p.mp4",
     poster: "/images/film-reel-queenstar.jpg",
     tall: true,
     brand: true,
@@ -132,6 +142,7 @@ export const FILMS: Film[] = [
     title: "Hustle Accra logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-hustle.mp4",
+    preview: VIDEO_CDN + "reel-hustle-p.mp4",
     poster: "/images/film-reel-hustle.jpg",
     tall: true,
     brand: true,
@@ -141,6 +152,7 @@ export const FILMS: Film[] = [
     title: "Iron Grit Gym logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-iron.mp4",
+    preview: VIDEO_CDN + "reel-iron-p.mp4",
     poster: "/images/film-reel-iron.jpg",
     tall: true,
     brand: true,
@@ -150,6 +162,7 @@ export const FILMS: Film[] = [
     title: "Flora & Bean logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-flora.mp4",
+    preview: VIDEO_CDN + "reel-flora-p.mp4",
     poster: "/images/film-reel-flora.jpg",
     tall: true,
     brand: true,
@@ -159,6 +172,7 @@ export const FILMS: Film[] = [
     title: "Eraman Realty logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-era.mp4",
+    preview: VIDEO_CDN + "reel-era-p.mp4",
     poster: "/images/film-reel-era.jpg",
     tall: true,
     brand: true,
@@ -168,6 +182,7 @@ export const FILMS: Film[] = [
     title: "Neon Plus logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-neon.mp4",
+    preview: VIDEO_CDN + "reel-neon-p.mp4",
     poster: "/images/film-reel-neon.jpg",
     tall: true,
     brand: true,
@@ -177,6 +192,7 @@ export const FILMS: Film[] = [
     title: "Pure Skin Lab logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-skin.mp4",
+    preview: VIDEO_CDN + "reel-skin-p.mp4",
     poster: "/images/film-reel-skin.jpg",
     tall: true,
     brand: true,
@@ -186,6 +202,7 @@ export const FILMS: Film[] = [
     title: "Solstice Yoga logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-yoga.mp4",
+    preview: VIDEO_CDN + "reel-yoga-p.mp4",
     poster: "/images/film-reel-yoga.jpg",
     tall: true,
     brand: true,
@@ -195,6 +212,7 @@ export const FILMS: Film[] = [
     title: "Vanguard Architects logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-va.mp4",
+    preview: VIDEO_CDN + "reel-va-p.mp4",
     poster: "/images/film-reel-va.jpg",
     tall: true,
     brand: true,
@@ -204,6 +222,7 @@ export const FILMS: Film[] = [
     title: "Blue Wave logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-wave.mp4",
+    preview: VIDEO_CDN + "reel-wave-p.mp4",
     poster: "/images/film-reel-wave.jpg",
     tall: true,
     brand: true,
@@ -213,6 +232,7 @@ export const FILMS: Film[] = [
     title: "Nexus logo reel",
     tag: "Logo reel · 2026",
     src: VIDEO_CDN + "reel-nexus.mp4",
+    preview: VIDEO_CDN + "reel-nexus-p.mp4",
     poster: "/images/film-reel-nexus.jpg",
     tall: true,
     brand: true,
@@ -222,6 +242,7 @@ export const FILMS: Film[] = [
     title: "Yetoda brand board",
     tag: "Brand film · 2025",
     src: VIDEO_CDN + "yetoda-film.mp4",
+    preview: VIDEO_CDN + "yetoda-film-p.mp4",
     poster: "/images/yetoda-film.jpg",
     tall: true,
     brand: true,

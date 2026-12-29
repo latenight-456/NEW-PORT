@@ -47,7 +47,7 @@ const SERVICES: {
     tags: ["Business sites", "E-commerce", "Landing pages"],
     build: "web",
     screen: "/images/website-benansah-v2.png", // Benansah Financial Solutions
-    loop: VIDEO_CDN + "benansah-loop.mp4",
+    loop: VIDEO_CDN + "benansah-loop-lite.mp4",
     thumb: "/images/website-benansah-v2.png",
     thumbPos: "left top",
   },
