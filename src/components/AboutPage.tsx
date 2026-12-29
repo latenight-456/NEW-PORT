@@ -101,7 +101,7 @@ const ROWS: Row[] = [
       imgs: ["/images/website-benansah-v2.png", "/images/system-merchsales-v3.png", "/images/yetoda-01.jpg", "/images/flyer-tropic.jpg"],
       lines: ["Websites", "Systems", "Branding", "Print"],
     },
-    cols: ["Websites", "Business systems", "Branding", "Graphic design", "Video editing", "Marketing campaigns", "CRM setup", "Data and reporting"],
+    cols: ["Websites", "Business systems", "Branding", "Graphic design", "Motion graphics", "Video editing", "Marketing campaigns", "CRM setup", "Data and reporting"],
   },
   {
     label: "Tools",

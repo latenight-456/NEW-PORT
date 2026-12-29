@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import useBackClose from "./useBackClose";
 
 /* Late Night Studio: finished videos, and the player that shows them with sound.
-   FILMS is the one list of videos the studio has made. The Video editing panel, the video build's
+   FILMS is the one list of videos the studio has made. The Motion graphics panel, the motion build's
    "Finished work" side and the Watch player all read it.
    To add a new brand video (e.g. Queenstar):
      1. put the file in public/video (mp4, h264, give it a new name, keep it under ~5 MB) and a still in public/images
@@ -38,6 +38,29 @@ export const FILMS: Film[] = [
     tallSrc: LAUNCH_CDN + "launch-9x16.mp4",
     preview: VIDEO_CDN + "launch-preview.mp4",
     poster: "/video/launch-poster.png",
+  },
+  {
+    title: "Benansah Loan Manager film",
+    tag: "Client film · 2026",
+    src: VIDEO_CDN + "benansah-film-16x9.mp4",
+    poster: "/images/film-benansah-film.jpg",
+    caseTitle: "Benansah Financial Solutions",
+  },
+  {
+    title: "Benansah: Need a loan?",
+    tag: "Client ad · 2026",
+    src: VIDEO_CDN + "benansah-ad-16x9.mp4",
+    tallSrc: VIDEO_CDN + "benansah-ad-9x16.mp4",
+    poster: "/images/film-benansah-ad.jpg",
+    caseTitle: "Benansah Financial Solutions",
+  },
+  {
+    title: "Nexus: All your money, connected",
+    tag: "Concept film · 2026",
+    src: VIDEO_CDN + "nexus-film-16x9.mp4",
+    tallSrc: VIDEO_CDN + "nexus-film-9x16.mp4",
+    poster: "/images/film-nexus.jpg",
+    caseTitle: "21 day design challenge",
   },
   {
     title: "Latenight Studio intro",

@@ -53,6 +53,7 @@ const NEEDS = [
   { label: "A business system", phrase: "a business management system" },
   { label: "Branding", phrase: "branding" },
   { label: "Graphic design", phrase: "graphic design (flyers, banners and more)" },
+  { label: "Motion graphics", phrase: "motion graphics (an animated logo, ad or video)" },
 ];
 const BUSINESSES = [
   { label: "A local business", phrase: "a local business" },

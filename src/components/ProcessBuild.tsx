@@ -143,10 +143,10 @@ const SYSTEM = {
   ],
 };
 const VIDEO = {
-  tab: "Video",
-  intro: "From raw clips to a finished cut.",
-  ask: "Hi! We filmed our launch night on a phone.",
-  reply: "Send the clips. Let's cut it.",
+  tab: "Motion",
+  intro: "From a still idea to something that moves.",
+  ask: "Hi! We need an ad for our launch night.",
+  reply: "Send the logo and any clips. Let's animate it.",
   /* optional: your finished video (an .mp4 in your project, e.g. "/videos/launch.mp4"). It plays, muted, in the three
      exports at the end. Empty = the drawn night scene is used everywhere */
   clip: "",
@@ -155,12 +155,12 @@ const VIDEO = {
   palette: [["Shadow", "#1d3b57"], ["Skin", "#e3a37c"], ["Glow", "#ffc56b"]] as [string, string][],
   formats: [["16:9", "YouTube"], ["9:16", "Reels · TikTok"], ["1:1", "Feed"]],
   steps: [
-    { title: "A conversation.", text: "Every edit starts with one question: what should people feel when it ends?" },
-    { title: "The footage.", text: "Every clip watched and logged. The moments worth keeping get starred." },
-    { title: "A timeline.", text: "Clips dropped in story order: the open, the build, the payoff." },
-    { title: "The cut.", text: "Trimmed to the beat. Every second has to earn its place." },
-    { title: "A grade.", text: "Flat phone footage, coloured into one mood from shot to shot." },
-    { title: "Sound and titles.", text: "Music, levels and titles, timed to land on the cuts." },
+    { title: "A conversation.", text: "Every piece starts with one question: what should people feel when it ends?" },
+    { title: "The pieces.", text: "Logo, type, colours and any clips, gathered and logged. The moments worth keeping get starred." },
+    { title: "A timeline.", text: "Everything laid out in story order: the open, the build, the payoff." },
+    { title: "The motion.", text: "Keyframed to the beat. Every second has to earn its place." },
+    { title: "A look.", text: "One colour mood from the first frame to the last." },
+    { title: "Sound and titles.", text: "Music, levels and animated titles, timed to land on the cuts." },
     { title: "Delivered.", text: "Exported for every screen: wide, tall and square." },
   ],
 };

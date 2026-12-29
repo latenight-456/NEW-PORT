@@ -22,7 +22,7 @@ import BuildSplit from "./BuildSplit";
 
 /* ===================== CONFIG: edit these ===================== */
 const TITLE = "SERVICES.";
-const INTRO = "Websites and systems for businesses of every kind, with branding, graphic design and video when you need them.";
+const INTRO = "Websites and systems for businesses of every kind, with branding, graphic design and motion graphics when you need them.";
 const MOBILE_Q = "(max-width: 820px)"; // keep in step with the phone @media rule in CSS
 const START_OPEN = 0; // which panel is open before anyone hovers (0 = the first)
 const SERVICES: {
@@ -82,10 +82,10 @@ const SERVICES: {
     thumbPos: "center 30%",
   },
   {
-    title: "Video editing",
-    tagline: "Raw clips in. A story out.",
-    text: "Promos, reels and event films, cut, coloured and scored, then exported for every screen.",
-    tags: ["Reels & TikTok", "Promos", "Event films"],
+    title: "Motion graphics",
+    tagline: "Your brand, set in motion.",
+    text: "Animated logos, ads, promos and social content, designed and animated from scratch. Got footage? I cut and edit video too.",
+    tags: ["Logo animation", "Ads & promos", "Reels & TikTok", "Video editing"],
     build: "video",
     reel: "all", // every video in FILMS, one after another
     thumb: "/video/launch-poster.png", // the studio launch film
@@ -98,7 +98,7 @@ const CLOSE = "Close";
 const WATCH = "Watch";
 /* =============================================================== */
 
-/* ---------- the Video editing panel: every film in FILMS, one after another ---------- */
+/* ---------- the Motion graphics panel: every film in FILMS, one after another ---------- */
 const reelFilms = (which: "all" | "brands"): Film[] => (which === "all" ? FILMS : FILMS.filter((f) => f.brand));
 function Reel({ on, big = false, which }: { on: boolean; big?: boolean; which: "all" | "brands" }) {
   const FILMS = reelFilms(which);
@@ -501,7 +501,7 @@ const CSS = `
 .lns-sp__shotbar i{width:6px;height:6px;border-radius:50%;background:rgba(40,39,42,.25)}
 .lns-sp__media .lns-sp__shot img{position:static;display:block;width:100%;height:auto;opacity:1;filter:none;transform:none}
 .lns-sp__media .lns-sp__shot .lns-sp__shotvid{position:static;display:block;width:100%;height:auto;aspect-ratio:1280/676;object-fit:cover;object-position:50% 0;opacity:1;filter:none;transform:none;background:#fff}
-/* Video editing: the films play one after another, each filling the panel (Watch opens it whole) */
+/* Motion graphics: the films play one after another, each filling the panel (Watch opens it whole) */
 .lns-sp__reel{position:absolute;inset:0;display:block;background:#141316}
 .lns-sp__watch{position:absolute;right:18px;top:18px;z-index:3;display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 36px);margin:0;padding:8px 14px 8px 8px;
   border:0;border-radius:999px;cursor:pointer;background:rgba(20,19,21,.7);color:#fff;font:500 13px/1.2 var(--lns-body, system-ui, sans-serif);

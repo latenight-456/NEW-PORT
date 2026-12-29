@@ -88,7 +88,7 @@ const TOUR: TourStep[] = [
   { sec: 1, floor: true, point: "down", lines: [["Keep going.", 0]], until: ".about-track" },
   { sec: 2, on: "#lns-dm-title", at: 0.06, point: "#lns-dm-title", lines: [["He means every word of that.", 2.6]] },
   { sec: 2, floor: true, point: "down", lines: [["More below.", 0]], until: ".services-section" },
-  { sec: 3, on: "#lns-sp-title", at: 0.1, point: "#services", lines: [["Websites, systems, branding, design, video.", 3], ["Pick one. He builds it.", 2.4]] },
+  { sec: 3, on: "#lns-sp-title", at: 0.1, point: "#services", lines: [["Websites, systems, branding, design, motion.", 3], ["Pick one. He builds it.", 2.4]] },
   { sec: 3, floor: true, point: "down", lines: [["Now the fun part.", 0]], until: ".work-section" },
   { sec: 4, on: "#lns-wip-title", at: 0.1, point: "#lns-wip-title", lines: [["Watch a site get built from a blank page.", 3], ["That's the tour. Click me if you dare.", 3.2]] },
 ];
